@@ -1,0 +1,52 @@
+{{define "partials/qtype_true_false.html"}}
+<div class="bg-white border border-surface-border rounded-2xl shadow-card p-6 space-y-4">
+    <div>
+        <h3 class="text-sm font-semibold text-slate-700 uppercase tracking-wider">True / False</h3>
+        <p class="text-xs text-slate-400 mt-0.5">Select the correct answer for this statement.</p>
+    </div>
+
+    <div class="space-y-2">
+        <!-- True option -->
+        <label class="flex items-center gap-3 p-3 rounded-xl border border-surface-border
+                       hover:border-brand-300 hover:bg-brand-50/40 cursor-pointer transition-colors group">
+            <input type="radio" name="option_correct[]" value="0"
+                   class="w-4 h-4 text-brand-600 border-slate-300 focus:ring-brand-500 flex-shrink-0">
+            <!-- hidden body field -->
+            <input type="hidden" name="option_body[]" value="True">
+            <div class="flex items-center gap-2 flex-1">
+                <span class="w-6 h-6 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0">
+                    <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </span>
+                <span class="text-sm font-medium text-slate-700">True</span>
+            </div>
+        </label>
+
+        <!-- False option -->
+        <label class="flex items-center gap-3 p-3 rounded-xl border border-surface-border
+                       hover:border-brand-300 hover:bg-brand-50/40 cursor-pointer transition-colors group">
+            <input type="radio" name="option_correct[]" value="1"
+                   class="w-4 h-4 text-brand-600 border-slate-300 focus:ring-brand-500 flex-shrink-0">
+            <!-- hidden body field -->
+            <input type="hidden" name="option_body[]" value="False">
+            <div class="flex items-center gap-2 flex-1">
+                <span class="w-6 h-6 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
+                    <svg class="w-3.5 h-3.5 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </span>
+                <span class="text-sm font-medium text-slate-700">False</span>
+            </div>
+        </label>
+    </div>
+
+    <p class="text-xs text-slate-400 flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        Select the radio button next to the correct answer.
+    </p>
+</div>
+{{end}}

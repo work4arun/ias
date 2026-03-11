@@ -1,0 +1,172 @@
+{{template "base.html" .}}
+
+{{define "title"}}Grade Item — iAssist LMS{{end}}
+{{define "head"}}{{end}}
+{{define "scripts"}}{{end}}
+{{define "content"}}
+{{$item := .Item}}
+<div class="max-w-4xl mx-auto py-8 px-4">
+
+    <!-- Breadcrumb -->
+    <nav class="flex items-center gap-2 text-xs text-slate-400 mb-6">
+        <a href="/instructor/gradebook/{{$item.CourseID}}" class="hover:text-slate-600">Gradebook</a>
+        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+        </svg>
+        <span class="text-slate-600 font-medium">{{$item.Title}}</span>
+    </nav>
+
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+        <!-- Left: settings (2/5) -->
+        <div class="lg:col-span-2 space-y-4">
+            <div class="bg-white border border-surface-border rounded-2xl shadow-card p-5">
+                <h2 class="text-sm font-semibold text-slate-700 uppercase tracking-wider mb-4">Item Settings</h2>
+
+                <form hx-post="/instructor/grade-items/{{$item.ID}}"
+                      hx-trigger="change delay:700ms"
+                      hx-swap="none"
+                      class="space-y-3">
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Title</label>
+                        <input type="text" name="title" value="{{$item.Title}}"
+                               class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl
+                                      focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Weight (%)</label>
+                            <input type="number" name="weight" min="0" max="100"
+                                   value="{{printf "%.0f" $item.Weight}}"
+                                   class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl
+                                          focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Max Score</label>
+                            <input type="number" name="max_score" min="0"
+                                   value="{{printf "%.0f" $item.MaxScore}}"
+                                   class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl
+                                          focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Due Date</label>
+                        <input type="datetime-local" name="due_date"
+                               class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl
+                                      focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                    </div>
+
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="is_published" value="1"
+                               {{if $item.IsPublished}}checked{{end}}
+                               class="w-4 h-4 rounded text-brand-600 border-slate-300">
+                        <span class="text-sm text-slate-700">Published to students</span>
+                    </label>
+                </form>
+
+                <!-- Publish grades button -->
+                {{if $item.IsPublished}}
+                <button type="button"
+                        hx-post="/instructor/grade-items/{{$item.ID}}/publish-grades"
+                        hx-swap="none"
+                        class="mt-4 w-full py-2 text-xs font-semibold text-white bg-emerald-600
+                               hover:bg-emerald-700 rounded-xl transition-colors">
+                    Publish All Grades to Students
+                </button>
+                {{end}}
+            </div>
+        </div>
+
+        <!-- Right: submissions / grading (3/5) -->
+        <div class="lg:col-span-3">
+            <div class="bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden">
+                <div class="px-5 py-4 border-b border-surface-border flex items-center justify-between">
+                    <h2 class="text-sm font-semibold text-slate-800">
+                        {{if eq (print $item.ItemType) "assignment"}}Submissions{{else}}Grades{{end}}
+                    </h2>
+                    <span class="text-xs text-slate-400">{{len .Submissions}} student{{if ne (len .Submissions) 1}}s{{end}}</span>
+                </div>
+
+                {{if .Submissions}}
+                <div class="divide-y divide-surface-border">
+                    {{range .Submissions}}
+                    <div class="px-5 py-4">
+                        <div class="flex items-start justify-between gap-4">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 mb-0.5">
+                                    <p class="text-sm font-medium text-slate-800">
+                                        {{if .StudentFullName}}{{.StudentFullName}}{{else}}Unknown{{end}}
+                                    </p>
+                                    <!-- Submission status badge -->
+                                    {{if eq (print .Status) "graded"}}
+                                    <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700">Graded</span>
+                                    {{else if eq (print .Status) "submitted"}}
+                                    <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-700">Submitted</span>
+                                    {{else if eq (print .Status) "late"}}
+                                    <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-600">Late</span>
+                                    {{end}}
+                                </div>
+                                <p class="text-xs text-slate-400">
+                                    {{if .SubmittedAt}}Submitted {{.SubmittedAt.Format "Jan 2, 15:04"}}{{else}}Draft{{end}}
+                                    · Attempt #{{.AttemptNumber}}
+                                </p>
+                                {{if .Content}}
+                                <div class="mt-2 p-3 bg-slate-50 border border-surface-border rounded-xl text-xs text-slate-600 line-clamp-3">
+                                    {{.Content}}
+                                </div>
+                                {{end}}
+                            </div>
+
+                            <!-- Inline grade form -->
+                            <div class="flex-shrink-0">
+                                {{if .GradeScore}}
+                                <p class="text-sm font-bold text-slate-700">
+                                    {{printf "%.0f" (deref .GradeScore)}}/{{printf "%.0f" $item.MaxScore}}
+                                </p>
+                                {{end}}
+                                <form hx-post="/instructor/submissions/{{.ID}}/grade"
+                                      hx-target="closest div.flex-shrink-0"
+                                      hx-swap="outerHTML"
+                                      class="space-y-2 mt-1">
+                                    <div class="flex items-center gap-1">
+                                        <input type="number" name="score"
+                                               value="{{if .GradeScore}}{{printf "%.0f" (deref .GradeScore)}}{{end}}"
+                                               min="0" max="{{printf "%.0f" $item.MaxScore}}" step="0.5"
+                                               placeholder="Score"
+                                               class="w-20 px-2 py-1.5 text-xs border border-surface-border rounded-lg text-center
+                                                      focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                                        <span class="text-xs text-slate-400">/{{printf "%.0f" $item.MaxScore}}</span>
+                                    </div>
+                                    <textarea name="feedback" rows="2" placeholder="Feedback (optional)"
+                                              class="w-full px-2 py-1.5 text-xs border border-surface-border rounded-lg resize-none
+                                                     focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"></textarea>
+                                    <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                                        <input type="checkbox" name="is_published" value="1"
+                                               class="w-3 h-3 rounded text-brand-600">
+                                        Publish immediately
+                                    </label>
+                                    <button type="submit"
+                                            class="w-full py-1.5 text-xs font-semibold text-white
+                                                   bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors">
+                                        Save Grade
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {{end}}
+                </div>
+                {{else}}
+                <div class="flex flex-col items-center justify-center py-16 text-center">
+                    <p class="text-sm text-slate-500">No submissions yet.</p>
+                    <p class="text-xs text-slate-400 mt-1">Students will appear here once they submit.</p>
+                </div>
+                {{end}}
+            </div>
+        </div>
+    </div>
+</div>
+{{end}}

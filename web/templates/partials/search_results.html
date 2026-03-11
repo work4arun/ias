@@ -1,0 +1,46 @@
+{{define "partials/search_results.html"}}
+{{/* Global search results dropdown.
+     Data: {Query string, Results []SearchResult} — SearchResult: {Type, Title, Subtitle, URL} */}}
+{{if not .Results}}
+{{if .Query}}
+<div class="p-4 text-center">
+    <p class="text-xs text-slate-400">No results for <span class="font-medium text-slate-600">"{{.Query}}"</span></p>
+</div>
+{{end}}
+{{else}}
+<div class="py-1">
+    {{range .Results}}
+    <a href="{{.URL}}"
+       class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 transition-colors">
+        <div class="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0
+                    {{if eq .Type "course"}}bg-blue-100
+                    {{else if eq .Type "quiz"}}bg-purple-100
+                    {{else if eq .Type "question"}}bg-amber-100
+                    {{else if eq .Type "assignment"}}bg-green-100
+                    {{else}}bg-slate-100{{end}}">
+            {{if eq .Type "course"}}
+            <svg class="w-3.5 h-3.5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+            </svg>
+            {{else if eq .Type "quiz"}}
+            <svg class="w-3.5 h-3.5 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+            </svg>
+            {{else}}
+            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/>
+            </svg>
+            {{end}}
+        </div>
+        <div class="min-w-0 flex-1">
+            <p class="text-sm font-medium text-slate-800 truncate">{{.Title}}</p>
+            {{if .Subtitle}}
+            <p class="text-xs text-slate-400 truncate">{{.Subtitle}}</p>
+            {{end}}
+        </div>
+        <span class="text-xs text-slate-300 flex-shrink-0 capitalize">{{.Type}}</span>
+    </a>
+    {{end}}
+</div>
+{{end}}
+{{end}}

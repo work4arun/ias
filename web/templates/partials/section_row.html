@@ -1,0 +1,93 @@
+{{define "partials/section_row.html"}}
+<div class="border border-surface-border rounded-xl overflow-hidden bg-white"
+     data-section-id="{{.Section.ID}}"
+     id="section-{{.Section.ID}}">
+
+    <!-- Section header row -->
+    <div class="flex items-center gap-3 px-4 py-3 bg-slate-50 border-b border-surface-border">
+
+        <!-- Drag handle -->
+        <button class="drag-handle p-1 text-slate-300 hover:text-slate-500 transition-colors flex-shrink-0"
+                title="Drag to reorder">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M4 8h16M4 16h16"/>
+            </svg>
+        </button>
+
+        <!-- Collapse toggle -->
+        <button class="flex-1 flex items-center gap-2 text-left"
+                onclick="this.closest('[data-section-id]').querySelector('.section-activities').classList.toggle('hidden')">
+            <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+            <span class="text-sm font-semibold text-slate-700">{{.Section.Title}}</span>
+        </button>
+
+        <!-- Section actions -->
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+            <!-- Edit section title inline -->
+            <button class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-lg transition-colors"
+                    title="Edit section"
+                    onclick="this.closest('[data-section-id]').querySelector('.section-title-input').classList.toggle('hidden')">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                </svg>
+            </button>
+            <!-- Delete section -->
+            <button class="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                    title="Delete section"
+                    hx-delete="/instructor/courses/{{.CourseID}}/sections/{{.Section.ID}}"
+                    hx-confirm="Delete this section and all its activities?"
+                    hx-target="#section-{{.Section.ID}}"
+                    hx-swap="outerHTML">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Inline title edit (hidden by default) -->
+    <div class="section-title-input hidden px-4 py-3 border-b border-surface-border bg-white">
+        <form hx-patch="/instructor/courses/{{.CourseID}}/sections/{{.Section.ID}}"
+              hx-target="#section-{{.Section.ID}}"
+              hx-swap="outerHTML"
+              class="flex items-center gap-2">
+            <input type="text" name="title" value="{{.Section.Title}}"
+                   class="flex-1 px-3 py-1.5 text-sm border border-surface-border rounded-lg
+                          focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+            <button type="submit"
+                    class="px-3 py-1.5 bg-brand-600 text-white text-xs font-semibold rounded-lg hover:bg-brand-700">
+                Save
+            </button>
+        </form>
+    </div>
+
+    <!-- Activities list (sortable) -->
+    <div class="section-activities">
+        <div class="activities-sortable min-h-[2rem] divide-y divide-surface-border"
+             data-section-id="{{.Section.ID}}">
+            {{range .Section.Activities}}
+                {{template "partials/activity_row.html" (dict "Activity" . "CourseID" $.CourseID)}}
+            {{end}}
+        </div>
+
+        <!-- Add activity button -->
+        <div class="px-4 py-3 border-t border-dashed border-surface-border">
+            <button class="w-full flex items-center justify-center gap-2 py-2 text-xs font-semibold
+                           text-brand-600 hover:text-brand-700 hover:bg-brand-50 rounded-lg transition-colors"
+                    hx-get="/instructor/courses/{{.CourseID}}/sections/{{.Section.ID}}/activities/new-form"
+                    hx-target="closest .section-activities"
+                    hx-swap="beforeend">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                Add Activity
+            </button>
+        </div>
+    </div>
+</div>
+{{end}}

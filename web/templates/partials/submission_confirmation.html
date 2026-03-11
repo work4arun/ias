@@ -1,0 +1,16 @@
+{{define "partials/submission_confirmation.html"}}
+{{/* Shown after a successful assignment submission (replaces the submit form area).
+     Data: *gradebook.Submission */}}
+<div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
+    <div class="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-3">
+        <svg class="w-5 h-5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+        </svg>
+    </div>
+    <p class="text-sm font-semibold text-emerald-800 mb-0.5">Submitted Successfully</p>
+    {{if .SubmittedAt}}
+    <p class="text-xs text-emerald-600">Received {{.SubmittedAt.Format "Jan 2, 2006 at 15:04"}}</p>
+    {{end}}
+    <p class="text-xs text-emerald-500 mt-1">Attempt #{{.AttemptNumber}}</p>
+</div>
+{{end}}

@@ -1,0 +1,81 @@
+{{define "partials/admin_users_table.html"}}
+{{if .Users}}
+<table class="w-full">
+    <thead>
+        <tr class="bg-slate-50 border-b border-surface-border text-left">
+            <th class="px-5 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">User</th>
+            <th class="px-5 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Role</th>
+            <th class="px-5 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Status</th>
+            <th class="px-5 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Joined</th>
+            <th class="px-5 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Actions</th>
+        </tr>
+    </thead>
+    <tbody class="divide-y divide-surface-border">
+        {{range .Users}}
+        <tr class="hover:bg-slate-50/50 transition-colors" id="user-row-{{.ID}}">
+            <td class="px-5 py-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-full bg-brand-100 flex items-center justify-center flex-shrink-0">
+                        <span class="text-sm font-semibold text-brand-700">
+                            {{if .FullName}}{{slice .FullName 0 1}}{{else}}?{{end}}
+                        </span>
+                    </div>
+                    <div>
+                        <p class="text-sm font-semibold text-slate-800">{{.FullName}}</p>
+                        <p class="text-xs text-slate-400">{{.Email}}</p>
+                    </div>
+                </div>
+            </td>
+            <td class="px-5 py-4">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                    {{if eq .Role "admin"}}bg-purple-100 text-purple-700
+                    {{else if eq .Role "instructor"}}bg-blue-100 text-blue-700
+                    {{else}}bg-slate-100 text-slate-600{{end}}">
+                    {{.Role}}
+                </span>
+            </td>
+            <td class="px-5 py-4">
+                {{if .IsActive}}
+                <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                    <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>Active
+                </span>
+                {{else}}
+                <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400">
+                    <span class="w-1.5 h-1.5 bg-slate-300 rounded-full"></span>Inactive
+                </span>
+                {{end}}
+            </td>
+            <td class="px-5 py-4 text-xs text-slate-400">
+                {{.CreatedAt.Format "Jan 2, 2006"}}
+            </td>
+            <td class="px-5 py-4">
+                <div class="flex items-center gap-2">
+                    <button class="px-3 py-1.5 text-xs font-semibold text-brand-600 border border-brand-200
+                                   bg-brand-50 hover:bg-brand-100 rounded-lg transition-colors"
+                            onclick="editUser('{{.ID}}', '{{.FullName}}', '{{.Email}}', '{{.Role}}')">
+                        Edit
+                    </button>
+                    <button class="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Delete user"
+                            hx-delete="/api/v1/admin/users/{{.ID}}"
+                            hx-confirm="Delete user '{{.FullName}}'? This cannot be undone."
+                            hx-target="#user-row-{{.ID}}"
+                            hx-swap="outerHTML">
+                        <svg class="w-3.5 h-3.5" data-lucide="trash-2"></svg>
+                    </button>
+                </div>
+            </td>
+        </tr>
+        {{end}}
+    </tbody>
+</table>
+{{else}}
+<div class="text-center py-16 px-6">
+    <div class="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <svg class="w-7 h-7 text-slate-400" data-lucide="users"></svg>
+    </div>
+    <p class="text-sm font-semibold text-slate-700">No users found</p>
+    <p class="text-xs text-slate-400 mt-1">Try adjusting your search or filters.</p>
+</div>
+{{end}}
+{{end}}

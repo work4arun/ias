@@ -1,0 +1,227 @@
+{{template "base.html" .}}
+
+{{define "title"}}{{if .Question}}Edit Question{{else}}New Question{{end}} — iAssist LMS{{end}}
+
+{{define "content"}}
+<div class="max-w-4xl mx-auto space-y-6">
+
+    <!-- Breadcrumb -->
+    <nav class="flex items-center gap-2 text-sm text-slate-400">
+        <a href="/instructor/question-bank" class="hover:text-slate-600">Question Bank</a>
+        <span>/</span>
+        <span class="text-slate-700 font-medium">
+            {{if .Question}}Edit Question{{else}}New Question{{end}}
+        </span>
+    </nav>
+
+    <div>
+        <h2 class="text-xl font-semibold text-slate-900">
+            {{if .Question}}Edit Question{{else}}Create a New Question{{end}}
+        </h2>
+        <p class="text-sm text-slate-500 mt-0.5">Questions are reusable across all your quizzes.</p>
+    </div>
+
+    <!-- Error area -->
+    <div id="form-error"></div>
+
+    <form hx-post="/instructor/question-bank/new"
+          hx-target="#form-error"
+          hx-swap="innerHTML"
+          hx-indicator="#save-spinner"
+          class="space-y-5">
+
+        <!-- Top settings row -->
+        <div class="bg-white border border-surface-border rounded-2xl shadow-card p-6 space-y-5">
+            <h3 class="text-sm font-semibold text-slate-700 uppercase tracking-wider">Question Settings</h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+                <!-- Type selector (triggers HTMX swap for type-specific form) -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                        Question Type <span class="text-red-500">*</span>
+                    </label>
+                    <select name="question_type" required
+                            class="w-full px-3 py-2.5 text-sm border border-surface-border rounded-xl
+                                   focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+                                   bg-white transition"
+                            onchange="htmx.ajax('GET', '/instructor/question-bank/type-form/' + this.value, {target:'#type-specific-form', swap:'innerHTML'})">
+                        {{range .QuestionTypes}}
+                        <option value="{{.value}}"
+                                {{if and $.Question (eq $.Question.QuestionType.value .value)}}selected{{end}}>
+                            {{.label}}
+                        </option>
+                        {{end}}
+                    </select>
+                </div>
+
+                <!-- Difficulty -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                        Difficulty
+                    </label>
+                    <select name="difficulty"
+                            class="w-full px-3 py-2.5 text-sm border border-surface-border rounded-xl
+                                   focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+                                   bg-white transition">
+                        {{range .Difficulties}}
+                        <option value="{{.}}"
+                                {{if and $.Question (eq (print $.Question.Difficulty) .)}}selected{{end}}>
+                            {{. | title}}
+                        </option>
+                        {{end}}
+                    </select>
+                </div>
+
+                <!-- Max score -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                        Points
+                    </label>
+                    <input type="number" name="max_score" min="0.5" step="0.5"
+                           value="{{if .Question}}{{.Question.MaxScore}}{{else}}1{{end}}"
+                           class="w-full px-3 py-2.5 text-sm border border-surface-border rounded-xl
+                                  focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Category -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                        Category
+                    </label>
+                    <select name="category_id"
+                            class="w-full px-3 py-2.5 text-sm border border-surface-border rounded-xl
+                                   focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+                                   bg-white transition">
+                        <option value="">No category</option>
+                        {{range .Categories}}
+                        <option value="{{.ID}}">{{.Name}}</option>
+                        {{end}}
+                    </select>
+                </div>
+
+                <!-- Tags -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                        Tags
+                    </label>
+                    <input type="text" name="tags"
+                           placeholder="loops, arrays, sorting (comma separated)"
+                           value="{{if .Question}}{{join .Question.Tags ", "}}{{end}}"
+                           class="w-full px-3 py-2.5 text-sm border border-surface-border rounded-xl
+                                  focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+                                  placeholder-slate-400">
+                </div>
+            </div>
+        </div>
+
+        <!-- Internal title + question body -->
+        <div class="bg-white border border-surface-border rounded-2xl shadow-card p-6 space-y-4">
+            <h3 class="text-sm font-semibold text-slate-700 uppercase tracking-wider">Question Content</h3>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                    Internal Title <span class="text-red-500">*</span>
+                    <span class="normal-case font-normal text-slate-400 ml-1">(admin label, not shown to students)</span>
+                </label>
+                <input type="text" name="title" required
+                       value="{{if .Question}}{{.Question.Title}}{{end}}"
+                       placeholder="e.g. Week 3 — Merge Sort complexity"
+                       class="w-full px-3.5 py-2.5 text-sm border border-surface-border rounded-xl
+                              focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+                              placeholder-slate-400">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                    Question Body <span class="text-red-500">*</span>
+                    <span class="normal-case font-normal text-slate-400 ml-1">(Markdown supported)</span>
+                </label>
+                <textarea name="body" rows="6" required
+                          placeholder="Write the question text here. Supports **bold**, *italic*, `code`, and math."
+                          class="w-full px-3.5 py-2.5 text-sm border border-surface-border rounded-xl
+                                 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+                                 placeholder-slate-400 resize-none font-mono">{{if .Question}}{{.Question.Body}}{{end}}</textarea>
+            </div>
+        </div>
+
+        <!-- Type-specific form section (HTMX dynamic swap) -->
+        <div id="type-specific-form">
+            {{template "partials/qtype_mcq.html" .}}
+        </div>
+
+        <!-- Hint & Explanation -->
+        <div class="bg-white border border-surface-border rounded-2xl shadow-card p-6 space-y-4">
+            <h3 class="text-sm font-semibold text-slate-700 uppercase tracking-wider">
+                Feedback (optional)
+            </h3>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Hint</label>
+                <input type="text" name="hint"
+                       placeholder="Optional hint shown if student requests help"
+                       value="{{if and .Question .Question.Hint}}{{.Question.Hint}}{{end}}"
+                       class="w-full px-3.5 py-2.5 text-sm border border-surface-border rounded-xl
+                              focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+                              placeholder-slate-400">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                    Explanation <span class="normal-case font-normal text-slate-400 ml-1">(shown after submission)</span>
+                </label>
+                <textarea name="explanation" rows="3"
+                          placeholder="Explain why the correct answer is correct..."
+                          class="w-full px-3.5 py-2.5 text-sm border border-surface-border rounded-xl
+                                 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+                                 placeholder-slate-400 resize-none">{{if and .Question .Question.Explanation}}{{.Question.Explanation}}{{end}}</textarea>
+            </div>
+
+            <label class="flex items-center gap-2.5 cursor-pointer">
+                <input type="checkbox" name="is_public" value="on"
+                       {{if and .Question .Question.IsPublic}}checked{{end}}
+                       class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                <span class="text-sm text-slate-700">Make question public (shared across the platform)</span>
+            </label>
+        </div>
+
+        <!-- Submit -->
+        <div class="flex items-center justify-between pb-4">
+            <a href="/instructor/question-bank"
+               class="text-sm text-slate-500 hover:text-slate-700 font-medium">Cancel</a>
+
+            <div class="flex items-center gap-3">
+                <button type="submit" name="save_and_new" value="1"
+                        class="py-2.5 px-5 border border-surface-border text-slate-700 text-sm
+                               font-semibold rounded-xl hover:bg-slate-50 transition-colors">
+                    Save &amp; Add Another
+                </button>
+                <button type="submit"
+                        class="flex items-center gap-2 py-2.5 px-5 bg-brand-600 hover:bg-brand-700
+                               text-white text-sm font-semibold rounded-xl transition-colors shadow-sm">
+                    {{if .Question}}Update Question{{else}}Save Question{{end}}
+                    <svg id="save-spinner" class="htmx-indicator w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+// Load the type-specific form on page init based on currently selected type
+document.addEventListener('DOMContentLoaded', function () {
+    const sel = document.querySelector('select[name="question_type"]');
+    if (sel && sel.value) {
+        htmx.ajax('GET', '/instructor/question-bank/type-form/' + sel.value, {
+            target: '#type-specific-form',
+            swap: 'innerHTML'
+        });
+    }
+});
+</script>
+{{end}}

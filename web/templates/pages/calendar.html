@@ -1,0 +1,136 @@
+{{template "base.html" .}}
+
+{{define "title"}}Calendar — iAssist LMS{{end}}
+
+{{define "content"}}
+<div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Page header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h2 class="text-xl font-semibold text-slate-900">Calendar</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Your upcoming deadlines and events</p>
+        </div>
+    </div>
+
+    <!-- Month navigation -->
+    <div class="bg-white rounded-2xl border border-surface-border shadow-card overflow-hidden">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-surface-border">
+            <h3 class="text-sm font-semibold text-slate-800" id="cal-month-label">Loading...</h3>
+            <div class="flex items-center gap-2">
+                <button id="cal-prev"
+                        class="w-8 h-8 flex items-center justify-center rounded-lg border border-surface-border
+                               text-slate-500 hover:bg-slate-50 transition-colors">
+                    <svg class="w-4 h-4" data-lucide="chevron-left"></svg>
+                </button>
+                <button id="cal-today"
+                        class="px-3 py-1 text-xs font-medium rounded-lg border border-surface-border
+                               text-slate-600 hover:bg-slate-50 transition-colors">
+                    Today
+                </button>
+                <button id="cal-next"
+                        class="w-8 h-8 flex items-center justify-center rounded-lg border border-surface-border
+                               text-slate-500 hover:bg-slate-50 transition-colors">
+                    <svg class="w-4 h-4" data-lucide="chevron-right"></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Day headers -->
+        <div class="grid grid-cols-7 border-b border-surface-border">
+            {{range (sequence 7)}}
+            <div class="py-2.5 text-center text-xs font-semibold text-slate-400 uppercase tracking-wider"></div>
+            {{end}}
+        </div>
+
+        <!-- Calendar grid -->
+        <div class="grid grid-cols-7" id="cal-grid">
+            <!-- Filled by JS -->
+        </div>
+    </div>
+
+    <!-- Upcoming deadlines list -->
+    <div class="bg-white rounded-2xl border border-surface-border shadow-card p-6">
+        <h3 class="text-sm font-semibold text-slate-800 mb-4">Upcoming Deadlines</h3>
+        <div id="deadlines-list"
+             hx-get="/partials/upcoming-deadlines"
+             hx-trigger="load"
+             hx-swap="innerHTML"
+             class="space-y-3">
+            <!-- skeleton -->
+            {{range $i := (sequence 4)}}
+            <div class="flex gap-3 animate-pulse">
+                <div class="w-9 h-9 bg-slate-100 rounded-lg flex-shrink-0"></div>
+                <div class="flex-1 space-y-1.5">
+                    <div class="h-3 bg-slate-100 rounded w-3/4"></div>
+                    <div class="h-3 bg-slate-100 rounded w-1/2"></div>
+                </div>
+            </div>
+            {{end}}
+        </div>
+    </div>
+</div>
+
+<script>
+(function(){
+    const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const MONTH_NAMES = ['January','February','March','April','May','June',
+                         'July','August','September','October','November','December'];
+
+    // Render day headers
+    const headerRow = document.querySelector('#cal-grid').previousElementSibling;
+    headerRow.innerHTML = DAY_NAMES.map(d =>
+        `<div class="py-2.5 text-center text-xs font-semibold text-slate-400 uppercase tracking-wider">${d}</div>`
+    ).join('');
+
+    let current = new Date();
+    current.setDate(1);
+
+    function render() {
+        const year = current.getFullYear();
+        const month = current.getMonth();
+        document.getElementById('cal-month-label').textContent = MONTH_NAMES[month] + ' ' + year;
+
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const today = new Date();
+
+        let cells = '';
+        // Leading blanks
+        for (let i = 0; i < firstDay; i++) {
+            cells += `<div class="min-h-[80px] bg-slate-50/50 border-b border-r border-surface-border p-2"></div>`;
+        }
+        for (let d = 1; d <= daysInMonth; d++) {
+            const isToday = d === today.getDate() && month === today.getMonth() && year === today.getFullYear();
+            cells += `
+                <div class="min-h-[80px] border-b border-r border-surface-border p-2 ${isToday ? 'bg-brand-50' : 'hover:bg-slate-50/60'} transition-colors">
+                    <span class="inline-flex items-center justify-center w-7 h-7 text-sm rounded-full
+                        ${isToday ? 'bg-brand-600 text-white font-semibold' : 'text-slate-700'}">${d}</span>
+                </div>`;
+        }
+        // Trailing blanks to complete grid
+        const totalCells = firstDay + daysInMonth;
+        const trailing = (7 - (totalCells % 7)) % 7;
+        for (let i = 0; i < trailing; i++) {
+            cells += `<div class="min-h-[80px] bg-slate-50/50 border-b border-r border-surface-border p-2"></div>`;
+        }
+        document.getElementById('cal-grid').innerHTML = cells;
+    }
+
+    document.getElementById('cal-prev').addEventListener('click', () => {
+        current.setMonth(current.getMonth() - 1);
+        render();
+    });
+    document.getElementById('cal-next').addEventListener('click', () => {
+        current.setMonth(current.getMonth() + 1);
+        render();
+    });
+    document.getElementById('cal-today').addEventListener('click', () => {
+        current = new Date(); current.setDate(1);
+        render();
+    });
+
+    render();
+})();
+</script>
+{{end}}

@@ -1,0 +1,46 @@
+{{define "partials/quiz_question_row.html"}}
+<li class="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 group/row transition-colors"
+    data-question-id="{{.QuestionID}}">
+
+    <!-- Drag handle -->
+    <button type="button" class="drag-handle cursor-grab text-slate-300 hover:text-slate-500 flex-shrink-0"
+            title="Drag to reorder">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+    </button>
+
+    <!-- Position -->
+    <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-500 text-xs font-bold
+                 flex items-center justify-center flex-shrink-0">
+        {{.Position}}
+    </span>
+
+    <!-- Question info -->
+    <div class="flex-1 min-w-0">
+        <p class="text-sm font-medium text-slate-700 truncate">
+            {{if .QuestionTitle}}{{.QuestionTitle}}{{else}}<span class="italic text-slate-400">Untitled</span>{{end}}
+        </p>
+        <div class="flex items-center gap-2 mt-0.5">
+            <span class="text-xs text-slate-400">{{.QuestionType}}</span>
+            <span class="text-xs text-slate-300">·</span>
+            <span class="text-xs text-slate-400">{{printf "%.0f" .Points}} pts</span>
+        </div>
+    </div>
+
+    <!-- Remove button (visible on row hover) -->
+    <button type="button"
+            hx-delete="/instructor/quizzes/{{.QuizID}}/questions/{{.QuestionID}}"
+            hx-confirm="Remove this question from the quiz?"
+            hx-target="closest li"
+            hx-swap="outerHTML swap:200ms"
+            class="p-1.5 rounded-lg text-slate-200 hover:text-red-500 hover:bg-red-50 transition-colors
+                   opacity-0 group-hover/row:opacity-100 flex-shrink-0"
+            title="Remove from quiz">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+    </button>
+</li>
+{{end}}

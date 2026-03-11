@@ -1,0 +1,65 @@
+{{define "partials/activity_new_form.html"}}
+<form hx-post="/instructor/courses/{{.CourseID}}/sections/{{.SectionID}}/activities"
+      hx-target="previous .activities-sortable"
+      hx-swap="beforeend"
+      hx-on::after-request="if(event.detail.successful) { this.reset(); this.remove(); }"
+      class="flex flex-col gap-3 p-4 bg-slate-50 border-t border-surface-border animate-in slide-in-from-top duration-200">
+    
+    <div class="flex gap-3">
+        <div class="flex-1">
+            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Activity Title</label>
+            <input type="text" name="title" placeholder="e.g. Introduction to Go" required autofocus
+                   class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl
+                          focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+        </div>
+        <div class="w-40">
+            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Type</label>
+            <select name="activity_type" 
+                    onchange="toggleQuizSelect(this)"
+                    class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl bg-white
+                           focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                {{range .ActivityTypes}}
+                    <option value="{{.Name}}">{{.DisplayName}}</option>
+                {{end}}
+            </select>
+        </div>
+    </div>
+
+    <!-- Existing Quizzes Dropdown (shown only when type is Quiz) -->
+    <div id="quiz-selection" class="hidden animate-in fade-in slide-in-from-top-1 duration-200">
+        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Link Existing Quiz (Optional)</label>
+        <select name="quiz_id" 
+                class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl bg-white
+                       focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+            <option value="">-- Create Fresh Quiz later --</option>
+            {{range .Quizzes}}
+                <option value="{{.ID}}">{{.Title}}</option>
+            {{end}}
+        </select>
+        <p class="mt-1 text-[10px] text-slate-400 italic">Selecting a quiz will link this activity to it. If left empty, you can create a new quiz for this activity later.</p>
+    </div>
+
+    <script>
+        function toggleQuizSelect(select) {
+            const quizContainer = document.getElementById('quiz-selection');
+            if (select.value === 'quiz') {
+                quizContainer.classList.remove('hidden');
+            } else {
+                quizContainer.classList.add('hidden');
+            }
+        }
+    </script>
+
+    <div class="flex items-center justify-end gap-2">
+        <button type="button"
+                onclick="this.closest('form').remove()"
+                class="px-3 py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-700">
+            Cancel
+        </button>
+        <button type="submit"
+                class="px-4 py-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-all active:scale-95">
+            Create Activity
+        </button>
+    </div>
+</form>
+{{end}}

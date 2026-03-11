@@ -1,0 +1,113 @@
+{{define "partials/sidebar.html"}}
+<!-- Sidebar Navigation -->
+<aside class="hidden md:flex flex-col w-64 bg-white border-r border-surface-border flex-shrink-0"
+       id="sidebar">
+
+    <!-- Logo -->
+    <div class="flex items-center gap-3 h-16 px-5 border-b border-surface-border flex-shrink-0">
+        <div class="w-8 h-8 bg-brand-600 rounded-lg flex items-center justify-center">
+            <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+            </svg>
+        </div>
+        <span class="font-semibold text-slate-800 tracking-tight">iAssist LMS</span>
+    </div>
+
+    <!-- Nav links -->
+    <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+
+        <!-- Main -->
+        <p class="px-3 py-1 text-xs font-semibold text-slate-400 uppercase tracking-wider">Main</p>
+
+        <a href="/dashboard"
+           class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors {{if eq .PageName "dashboard"}}active{{end}}">
+            <svg class="w-4.5 h-4.5 text-slate-400" data-lucide="layout-dashboard"></svg>
+            Dashboard
+        </a>
+
+        <a href="/courses"
+           class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors {{if eq .PageName "courses"}}active{{end}}">
+            <svg class="w-4.5 h-4.5 text-slate-400" data-lucide="book-open"></svg>
+            My Courses
+        </a>
+
+        <a href="/calendar"
+           class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors {{if eq .PageName "calendar"}}active{{end}}">
+            <svg class="w-4.5 h-4.5 text-slate-400" data-lucide="calendar"></svg>
+            Calendar
+        </a>
+
+        <a href="/gradebook"
+           class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors {{if eq .PageName "gradebook"}}active{{end}}">
+            <svg class="w-4.5 h-4.5 text-slate-400" data-lucide="bar-chart-2"></svg>
+            Gradebook
+        </a>
+
+        <a href="/coding-lab"
+           class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors {{if eq .PageName "coding-lab"}}active{{end}}">
+            <svg class="w-4.5 h-4.5 text-slate-400" data-lucide="terminal"></svg>
+            Coding Lab
+        </a>
+
+        <!-- Instructor / Admin section -->
+        {{if or (eq .User.Role "admin") (eq .User.Role "instructor")}}
+        <p class="px-3 pt-4 pb-1 text-xs font-semibold text-slate-400 uppercase tracking-wider">Teach</p>
+
+        <a href="/instructor/courses"
+           class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors {{if eq .PageName "manage-courses"}}active{{end}}">
+            <svg class="w-4.5 h-4.5 text-slate-400" data-lucide="folder-plus"></svg>
+            Manage Courses
+        </a>
+
+        <a href="/instructor/question-bank"
+           class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors {{if eq .PageName "question-bank"}}active{{end}}">
+            <svg class="w-4.5 h-4.5 text-slate-400" data-lucide="database"></svg>
+            Question Bank
+        </a>
+
+        <a href="/instructor/quizzes"
+           class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors {{if eq .PageName "quiz-list"}}active{{end}}">
+            <svg class="w-4.5 h-4.5 text-slate-400" data-lucide="clipboard-list"></svg>
+            Quizzes
+        </a>
+        {{end}}
+
+        <!-- Admin section -->
+        {{if eq .User.Role "admin"}}
+        <p class="px-3 pt-4 pb-1 text-xs font-semibold text-slate-400 uppercase tracking-wider">Admin</p>
+
+        <a href="/admin/users"
+           class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors {{if eq .PageName "admin-users"}}active{{end}}">
+            <svg class="w-4.5 h-4.5 text-slate-400" data-lucide="users"></svg>
+            Users
+        </a>
+
+        <a href="/admin/plugins"
+           class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors {{if eq .PageName "admin-plugins"}}active{{end}}">
+            <svg class="w-4.5 h-4.5 text-slate-400" data-lucide="puzzle"></svg>
+            Plugins
+        </a>
+        {{end}}
+    </nav>
+
+    <!-- User info at bottom -->
+    <div class="border-t border-surface-border p-4">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center flex-shrink-0">
+                <span class="text-sm font-semibold text-brand-700">
+                    {{if .User.FullName}}{{slice .User.FullName 0 1}}{{else}}?{{end}}
+                </span>
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-slate-800 truncate">{{.User.FullName}}</p>
+                <p class="text-xs text-slate-400 capitalize">{{.User.Role}}</p>
+            </div>
+            <a href="/logout" class="text-slate-400 hover:text-slate-600 transition-colors"
+               title="Sign out">
+                <svg class="w-4 h-4" data-lucide="log-out"></svg>
+            </a>
+        </div>
+    </div>
+</aside>
+{{end}}

@@ -1,0 +1,39 @@
+{{define "partials/grade_item_row.html"}}
+{{/* HTMX response after creating a grade item — appended to the items management grid.
+     Data: *gradebook.GradeItem */}}
+<div class="bg-white border border-surface-border rounded-2xl shadow-card p-4"
+     id="grade-item-{{.ID}}">
+    <div class="flex items-start justify-between gap-2 mb-3">
+        <div>
+            <p class="text-sm font-semibold text-slate-800">{{.Title}}</p>
+            <div class="flex items-center gap-2 mt-0.5">
+                <span class="text-xs text-slate-400">{{.ItemType}}</span>
+                <span class="text-xs text-slate-300">·</span>
+                <span class="text-xs text-slate-400">{{printf "%.0f" .Weight}}% of grade</span>
+            </div>
+        </div>
+        {{if .IsPublished}}
+        <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700 flex-shrink-0">Published</span>
+        {{else}}
+        <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-600 flex-shrink-0">Draft</span>
+        {{end}}
+    </div>
+
+    <div class="flex items-center gap-2">
+        <a href="/instructor/grade-items/{{.ID}}"
+           class="flex-1 text-center py-1.5 text-xs font-semibold text-brand-600 border border-brand-200
+                  bg-brand-50 hover:bg-brand-100 rounded-lg transition-colors">
+            Grade / View
+        </a>
+        {{if not .IsPublished}}
+        <button type="button"
+                hx-post="/instructor/grade-items/{{.ID}}/publish"
+                hx-swap="none"
+                class="flex-1 text-center py-1.5 text-xs font-semibold text-white bg-emerald-600
+                       hover:bg-emerald-700 rounded-lg transition-colors">
+            Publish
+        </button>
+        {{end}}
+    </div>
+</div>
+{{end}}

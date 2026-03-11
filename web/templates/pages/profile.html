@@ -1,0 +1,222 @@
+{{template "base.html" .}}
+
+{{define "title"}}Profile — iAssist LMS{{end}}
+{{define "head"}}{{end}}
+{{define "scripts"}}{{end}}
+
+{{define "content"}}
+<div class="max-w-2xl mx-auto py-2">
+
+    <!-- Page header -->
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-slate-900">Profile & Settings</h1>
+        <p class="text-sm text-slate-500 mt-0.5">Manage your account information and preferences</p>
+    </div>
+
+    <!-- Avatar + name card -->
+    <div class="bg-white border border-surface-border rounded-2xl shadow-card p-6 mb-5">
+        <div class="flex items-center gap-5">
+            <div class="w-16 h-16 rounded-2xl bg-brand-100 flex items-center justify-center flex-shrink-0">
+                <span class="text-2xl font-bold text-brand-600">
+                    {{if .User.FullName}}{{slice .User.FullName 0 1}}{{else}}?{{end}}
+                </span>
+            </div>
+            <div>
+                <h2 class="text-lg font-bold text-slate-900">{{.User.FullName}}</h2>
+                <p class="text-sm text-slate-500">{{.User.Email}}</p>
+                <span class="mt-1 inline-block px-2.5 py-0.5 text-xs font-semibold rounded-full
+                             {{if eq .User.Role "admin"}}bg-purple-100 text-purple-700
+                             {{else if eq .User.Role "instructor"}}bg-blue-100 text-blue-700
+                             {{else}}bg-slate-100 text-slate-600{{end}}">
+                    {{.User.Role}}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile form -->
+    <div class="bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden mb-5">
+        <div class="px-6 py-4 border-b border-surface-border">
+            <h3 class="text-sm font-semibold text-slate-800">Personal Information</h3>
+        </div>
+        <form hx-post="/profile"
+              hx-swap="none"
+              class="px-6 py-5 space-y-4">
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">First Name</label>
+                    <input type="text" name="first_name"
+                           value="{{.Profile.FirstName}}"
+                           placeholder="First name"
+                           class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl
+                                  focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Last Name</label>
+                    <input type="text" name="last_name"
+                           value="{{.Profile.LastName}}"
+                           placeholder="Last name"
+                           class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl
+                                  focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Email Address</label>
+                <input type="email" name="email"
+                       value="{{.User.Email}}"
+                       class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl
+                              focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Bio <span class="font-normal text-slate-400">(optional)</span></label>
+                <textarea name="bio" rows="3"
+                          placeholder="Tell others a little about yourself…"
+                          class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl resize-none
+                                 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">{{.Profile.Bio}}</textarea>
+            </div>
+
+            <div class="flex justify-end pt-2">
+                <button type="submit"
+                        class="px-5 py-2 text-sm font-semibold text-white bg-brand-600
+                               hover:bg-brand-700 rounded-xl transition-colors">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Change password -->
+    <div class="bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden mb-5">
+        <div class="px-6 py-4 border-b border-surface-border">
+            <h3 class="text-sm font-semibold text-slate-800">Change Password</h3>
+        </div>
+        <form hx-post="/profile/password"
+              hx-swap="none"
+              class="px-6 py-5 space-y-4">
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Current Password</label>
+                <input type="password" name="current_password" autocomplete="current-password"
+                       class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl
+                              focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">New Password</label>
+                    <input type="password" name="new_password" autocomplete="new-password"
+                           class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl
+                                  focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Confirm Password</label>
+                    <input type="password" name="confirm_password" autocomplete="new-password"
+                           class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl
+                                  focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                </div>
+            </div>
+
+            <!-- Password strength indicator -->
+            <div id="pwd-strength" class="hidden">
+                <div class="flex gap-1 mt-1">
+                    <div class="h-1 flex-1 rounded-full bg-slate-200" id="pwd-s1"></div>
+                    <div class="h-1 flex-1 rounded-full bg-slate-200" id="pwd-s2"></div>
+                    <div class="h-1 flex-1 rounded-full bg-slate-200" id="pwd-s3"></div>
+                    <div class="h-1 flex-1 rounded-full bg-slate-200" id="pwd-s4"></div>
+                </div>
+                <p id="pwd-label" class="text-xs text-slate-400 mt-1"></p>
+            </div>
+
+            <div class="flex justify-end pt-2">
+                <button type="submit"
+                        class="px-5 py-2 text-sm font-semibold text-white bg-brand-600
+                               hover:bg-brand-700 rounded-xl transition-colors">
+                    Update Password
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Preferences -->
+    <div class="bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden mb-5">
+        <div class="px-6 py-4 border-b border-surface-border">
+            <h3 class="text-sm font-semibold text-slate-800">Preferences</h3>
+        </div>
+        <div class="px-6 py-5 space-y-4">
+            <label class="flex items-center justify-between cursor-pointer select-none">
+                <div>
+                    <p class="text-sm font-medium text-slate-800">Email Notifications</p>
+                    <p class="text-xs text-slate-400">Receive emails about grades, deadlines, and announcements</p>
+                </div>
+                <button type="button" role="switch"
+                        class="relative w-11 h-6 rounded-full transition-colors bg-brand-600 flex-shrink-0"
+                        onclick="this.classList.toggle('bg-brand-600'); this.classList.toggle('bg-slate-300'); this.querySelector('span').classList.toggle('translate-x-5'); this.querySelector('span').classList.toggle('translate-x-0.5');">
+                    <span class="absolute top-0.5 left-0 translate-x-5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform"></span>
+                </button>
+            </label>
+            <label class="flex items-center justify-between cursor-pointer select-none">
+                <div>
+                    <p class="text-sm font-medium text-slate-800">Assignment Reminders</p>
+                    <p class="text-xs text-slate-400">Get reminders 24h before assignments are due</p>
+                </div>
+                <button type="button" role="switch"
+                        class="relative w-11 h-6 rounded-full transition-colors bg-brand-600 flex-shrink-0"
+                        onclick="this.classList.toggle('bg-brand-600'); this.classList.toggle('bg-slate-300'); this.querySelector('span').classList.toggle('translate-x-5'); this.querySelector('span').classList.toggle('translate-x-0.5');">
+                    <span class="absolute top-0.5 left-0 translate-x-5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform"></span>
+                </button>
+            </label>
+        </div>
+    </div>
+
+    <!-- Danger zone -->
+    <div class="bg-white border border-red-200 rounded-2xl shadow-card overflow-hidden">
+        <div class="px-6 py-4 border-b border-red-200">
+            <h3 class="text-sm font-semibold text-red-700">Danger Zone</h3>
+        </div>
+        <div class="px-6 py-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-slate-800">Delete Account</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Permanently delete your account and all data. This cannot be undone.</p>
+                </div>
+                <button type="button"
+                        onclick="window.confirm('Delete your account permanently? All your data will be lost.', {variant:'danger', okText:'Delete Account'}).then(ok => { if(ok) window.showToast('Account deletion is disabled in this demo', 'info'); })"
+                        class="flex-shrink-0 px-4 py-2 text-sm font-semibold text-red-600 border border-red-200
+                               hover:bg-red-50 rounded-xl transition-colors">
+                    Delete Account
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Password strength meter
+(function() {
+    var pwdInput = document.querySelector('[name="new_password"]');
+    if (!pwdInput) return;
+    pwdInput.addEventListener('input', function() {
+        var val = this.value;
+        var strength = document.getElementById('pwd-strength');
+        var label = document.getElementById('pwd-label');
+        if (!val) { strength.classList.add('hidden'); return; }
+        strength.classList.remove('hidden');
+        var score = 0;
+        if (val.length >= 8) score++;
+        if (/[A-Z]/.test(val)) score++;
+        if (/[0-9]/.test(val)) score++;
+        if (/[^A-Za-z0-9]/.test(val)) score++;
+        var colors = ['bg-red-400','bg-orange-400','bg-yellow-400','bg-emerald-500'];
+        var labels = ['Weak','Fair','Good','Strong'];
+        for (var i=1; i<=4; i++) {
+            var seg = document.getElementById('pwd-s'+i);
+            seg.className = 'h-1 flex-1 rounded-full ' + (i<=score ? colors[score-1] : 'bg-slate-200');
+        }
+        label.textContent = labels[score-1] || '';
+    });
+})();
+</script>
+{{end}}

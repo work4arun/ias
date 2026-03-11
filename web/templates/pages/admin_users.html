@@ -1,0 +1,144 @@
+{{template "base.html" .}}
+
+{{define "title"}}User Management — iAssist LMS{{end}}
+
+{{define "content"}}
+<div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h2 class="text-xl font-semibold text-slate-900">User Management</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Manage all platform users, roles, and accounts.</p>
+        </div>
+        <button onclick="document.getElementById('invite-modal').classList.remove('hidden')"
+                class="inline-flex items-center gap-2 py-2.5 px-5 bg-brand-600 hover:bg-brand-700
+                       text-white text-sm font-semibold rounded-xl transition-colors shadow-sm">
+            <svg class="w-4 h-4" data-lucide="user-plus"></svg>
+            Add User
+        </button>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        {{range .Stats}}
+        <div class="bg-white border border-surface-border rounded-2xl p-4 shadow-card">
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">{{.Label}}</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1">{{.Count}}</p>
+        </div>
+        {{end}}
+    </div>
+
+    <!-- Filters & Search -->
+    <div class="bg-white border border-surface-border rounded-2xl shadow-card p-4">
+        <div class="flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+                <svg class="absolute left-3 top-2.5 w-4 h-4 text-slate-400" data-lucide="search"></svg>
+                <input type="text" id="user-search" placeholder="Search by name or email..."
+                       class="pl-9 pr-4 py-2 text-sm w-full border border-surface-border rounded-xl
+                              focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"
+                       hx-get="/partials/admin-users-table"
+                       hx-trigger="keyup changed delay:300ms"
+                       hx-target="#users-table"
+                       hx-include="#role-filter">
+            </div>
+            <select id="role-filter"
+                    class="text-sm border border-surface-border rounded-xl px-3 py-2 text-slate-600
+                           focus:outline-none focus:ring-2 focus:ring-brand-500/30 bg-white"
+                    hx-get="/partials/admin-users-table"
+                    hx-trigger="change"
+                    hx-target="#users-table"
+                    hx-include="#user-search">
+                <option value="">All Roles</option>
+                <option value="admin">Admin</option>
+                <option value="instructor">Instructor</option>
+                <option value="student">Student</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Users Table -->
+    <div class="bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden">
+        <div id="users-table"
+             hx-get="/partials/admin-users-table"
+             hx-trigger="load"
+             hx-swap="innerHTML">
+            <!-- Loading skeleton -->
+            <div class="divide-y divide-surface-border animate-pulse">
+                <div class="flex items-center gap-4 px-5 py-3 bg-slate-50">
+                    <div class="h-3 bg-slate-200 rounded w-8"></div>
+                    <div class="flex-1 h-3 bg-slate-200 rounded w-48"></div>
+                    <div class="h-3 bg-slate-200 rounded w-20"></div>
+                    <div class="h-3 bg-slate-200 rounded w-24"></div>
+                </div>
+                {{range $i := (sequence 6)}}
+                <div class="flex items-center gap-4 px-5 py-4">
+                    <div class="w-9 h-9 bg-slate-100 rounded-full flex-shrink-0"></div>
+                    <div class="flex-1 space-y-2">
+                        <div class="h-3.5 bg-slate-100 rounded w-1/3"></div>
+                        <div class="h-3 bg-slate-100 rounded w-1/2"></div>
+                    </div>
+                    <div class="h-6 bg-slate-100 rounded-full w-20"></div>
+                    <div class="h-3 bg-slate-100 rounded w-24"></div>
+                    <div class="h-8 w-20 bg-slate-100 rounded-lg"></div>
+                </div>
+                {{end}}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add User Modal -->
+<div id="invite-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-modal w-full max-w-md mx-4 p-6">
+        <div class="flex items-center justify-between mb-5">
+            <h3 class="text-base font-semibold text-slate-800">Add New User</h3>
+            <button onclick="document.getElementById('invite-modal').classList.add('hidden')"
+                    class="text-slate-400 hover:text-slate-600">
+                <svg class="w-5 h-5" data-lucide="x"></svg>
+            </button>
+        </div>
+        <form method="POST" action="/admin/users/create" class="space-y-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name</label>
+                <input type="text" name="full_name" required
+                       class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Email</label>
+                <input type="email" name="email" required
+                       class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Username</label>
+                <input type="text" name="username" required
+                       class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Role</label>
+                <select name="role" class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/30 bg-white">
+                    <option value="student">Student</option>
+                    <option value="instructor">Instructor</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+                <input type="password" name="password" required minlength="8"
+                       class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+            </div>
+            <div class="pt-2 flex gap-3 justify-end">
+                <button type="button"
+                        onclick="document.getElementById('invite-modal').classList.add('hidden')"
+                        class="px-4 py-2 text-sm font-medium text-slate-600 border border-surface-border rounded-xl hover:bg-slate-50">
+                    Cancel
+                </button>
+                <button type="submit"
+                        class="px-4 py-2 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl">
+                    Create User
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{{end}}

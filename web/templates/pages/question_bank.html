@@ -1,0 +1,158 @@
+{{template "base.html" .}}
+
+{{define "title"}}Question Bank — iAssist LMS{{end}}
+
+{{define "content"}}
+<div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h2 class="text-xl font-semibold text-slate-900">Question Bank</h2>
+            <p class="text-sm text-slate-500 mt-0.5">
+                {{.TotalCount}} question{{if ne .TotalCount 1}}s{{end}} — reusable across all your courses.
+            </p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="/instructor/question-bank/new"
+               class="inline-flex items-center gap-2 py-2.5 px-5 bg-brand-600 hover:bg-brand-700
+                      text-white text-sm font-semibold rounded-xl transition-colors shadow-sm">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                Add Question
+            </a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+
+        <!-- Left: Categories sidebar -->
+        <div class="lg:col-span-1 space-y-4">
+            <div class="bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden">
+                <div class="px-4 py-3 border-b border-surface-border flex items-center justify-between">
+                    <h3 class="text-sm font-semibold text-slate-800">Categories</h3>
+                    <button class="p-1 text-slate-400 hover:text-brand-600 transition-colors"
+                            title="Add category"
+                            hx-get="/instructor/question-bank/categories/new-form"
+                            hx-target="#add-category-form"
+                            hx-swap="innerHTML">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Add category inline form -->
+                <div id="add-category-form" class="px-4 py-0"></div>
+
+                <!-- Category list -->
+                <nav class="px-3 py-3 space-y-0.5">
+                    <a href="/instructor/question-bank"
+                       class="flex items-center justify-between px-3 py-2 rounded-lg text-sm
+                              font-medium text-slate-700 hover:bg-slate-50 transition-colors
+                              {{if not .ActiveCategory}}bg-brand-50 text-brand-700{{end}}">
+                        <span>All Questions</span>
+                        <span class="text-xs text-slate-400">{{.TotalCount}}</span>
+                    </a>
+                    {{range .Categories}}
+                    <a href="/instructor/question-bank?category_id={{.ID}}"
+                       class="flex items-center justify-between px-3 py-2 rounded-lg text-sm
+                              font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <svg class="w-3.5 h-3.5 text-slate-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                            </svg>
+                            <span class="truncate">{{.Name}}</span>
+                        </div>
+                    </a>
+                    {{end}}
+                </nav>
+            </div>
+
+            <!-- Difficulty filter -->
+            <div class="bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden">
+                <div class="px-4 py-3 border-b border-surface-border">
+                    <h3 class="text-sm font-semibold text-slate-800">Difficulty</h3>
+                </div>
+                <div class="px-3 py-3 space-y-0.5">
+                    {{range .Difficulties}}
+                    <label class="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-slate-50 cursor-pointer">
+                        <input type="checkbox" value="{{.}}"
+                               class="w-3.5 h-3.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                               hx-get="/partials/questions-list"
+                               hx-target="#questions-list"
+                               hx-include="[name='q'],[name='type'],[name='difficulty']:checked">
+                        <span class="text-sm text-slate-600 capitalize">{{.}}</span>
+                        <span class="ml-auto text-xs px-1.5 py-0.5 rounded
+                                     {{if eq . "easy"}}bg-green-50 text-green-600
+                                     {{else if eq . "medium"}}bg-yellow-50 text-yellow-600
+                                     {{else if eq . "hard"}}bg-orange-50 text-orange-600
+                                     {{else}}bg-red-50 text-red-600{{end}}">
+                            {{.}}
+                        </span>
+                    </label>
+                    {{end}}
+                </div>
+            </div>
+
+            <!-- Type filter -->
+            <div class="bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden">
+                <div class="px-4 py-3 border-b border-surface-border">
+                    <h3 class="text-sm font-semibold text-slate-800">Question Type</h3>
+                </div>
+                <div class="px-3 py-3 space-y-0.5">
+                    {{range .QuestionTypes}}
+                    <label class="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-slate-50 cursor-pointer">
+                        <input type="checkbox" name="type" value="{{.value}}"
+                               class="w-3.5 h-3.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                               hx-get="/partials/questions-list"
+                               hx-target="#questions-list"
+                               hx-include="[name='q'],[name='type']:checked,[name='difficulty']:checked">
+                        <span class="text-sm text-slate-600">{{.label}}</span>
+                    </label>
+                    {{end}}
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Questions list -->
+        <div class="lg:col-span-3 space-y-4">
+
+            <!-- Search + sort bar -->
+            <div class="flex items-center gap-3">
+                <div class="relative flex-1">
+                    <input type="text" name="q"
+                           placeholder="Search questions by title or content..."
+                           class="w-full pl-9 pr-4 py-2.5 text-sm bg-white border border-surface-border
+                                  rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/30
+                                  focus:border-brand-500 placeholder-slate-400 transition"
+                           hx-get="/partials/questions-list"
+                           hx-trigger="keyup changed delay:350ms"
+                           hx-target="#questions-list"
+                           hx-include="[name='type']:checked,[name='difficulty']:checked">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </div>
+                <select class="text-sm border border-surface-border rounded-xl px-3 py-2.5 bg-white
+                               text-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                    <option>Newest first</option>
+                    <option>Oldest first</option>
+                    <option>A–Z</option>
+                </select>
+            </div>
+
+            <!-- Questions grid -->
+            <div id="questions-list"
+                 class="space-y-3"
+                 hx-get="/partials/questions-list"
+                 hx-trigger="load">
+                {{template "partials/questions_list.html" .}}
+            </div>
+        </div>
+    </div>
+</div>
+{{end}}

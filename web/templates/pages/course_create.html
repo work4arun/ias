@@ -1,0 +1,126 @@
+{{template "base.html" .}}
+
+{{define "title"}}Create Course — iAssist LMS{{end}}
+
+{{define "content"}}
+<div class="max-w-3xl mx-auto space-y-6">
+
+    <!-- Breadcrumb -->
+    <nav class="flex items-center gap-2 text-sm text-slate-400">
+        <a href="/instructor/courses" class="hover:text-slate-600">My Courses</a>
+        <span>/</span>
+        <span class="text-slate-700 font-medium">New Course</span>
+    </nav>
+
+    <div>
+        <h2 class="text-xl font-semibold text-slate-900">Create a new course</h2>
+        <p class="text-sm text-slate-500 mt-0.5">Fill in the basics — you can add sections and activities after.</p>
+    </div>
+
+    <!-- Error target -->
+    <div id="form-error"></div>
+
+    <!-- Create course form -->
+    <form hx-post="/instructor/courses/new"
+          hx-target="#form-error"
+          hx-swap="innerHTML"
+          hx-indicator="#create-spinner"
+          class="bg-white border border-surface-border rounded-2xl shadow-card divide-y divide-surface-border">
+
+        <!-- Basic info -->
+        <div class="p-6 space-y-5">
+            <h3 class="text-sm font-semibold text-slate-700 uppercase tracking-wider">Course Info</h3>
+
+            <div>
+                <label for="title" class="block text-sm font-medium text-slate-700 mb-1.5">
+                    Course title <span class="text-red-500">*</span>
+                </label>
+                <input type="text" id="title" name="title" required
+                       maxlength="255" placeholder="e.g. Introduction to Go Programming"
+                       class="w-full px-3.5 py-2.5 text-sm border border-surface-border rounded-xl
+                              focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+                              placeholder-slate-400 transition">
+            </div>
+
+            <div>
+                <label for="short_desc" class="block text-sm font-medium text-slate-700 mb-1.5">Short description</label>
+                <input type="text" id="short_desc" name="short_desc" maxlength="300"
+                       placeholder="One-line tagline shown in the catalogue"
+                       class="w-full px-3.5 py-2.5 text-sm border border-surface-border rounded-xl
+                              focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+                              placeholder-slate-400 transition">
+            </div>
+
+            <div>
+                <label for="description" class="block text-sm font-medium text-slate-700 mb-1.5">Full description</label>
+                <textarea id="description" name="description" rows="5"
+                          placeholder="Describe what students will learn, prerequisites, and outcomes..."
+                          class="w-full px-3.5 py-2.5 text-sm border border-surface-border rounded-xl
+                                 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+                                 placeholder-slate-400 resize-none transition"></textarea>
+            </div>
+        </div>
+
+        <!-- Categorization -->
+        <div class="p-6 space-y-5">
+            <h3 class="text-sm font-semibold text-slate-700 uppercase tracking-wider">Categorization</h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="category" class="block text-sm font-medium text-slate-700 mb-1.5">Category</label>
+                    <select id="category" name="category"
+                            class="w-full px-3.5 py-2.5 text-sm border border-surface-border rounded-xl
+                                   focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+                                   bg-white transition">
+                        <option value="">Select a category</option>
+                        {{range .Categories}}
+                        <option value="{{.}}">{{.}}</option>
+                        {{end}}
+                    </select>
+                </div>
+
+                <div>
+                    <label for="tags_input" class="block text-sm font-medium text-slate-700 mb-1.5">Tags</label>
+                    <input type="text" id="tags_input" name="tags_raw"
+                           placeholder="go, backend, beginner (comma separated)"
+                           class="w-full px-3.5 py-2.5 text-sm border border-surface-border rounded-xl
+                                  focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+                                  placeholder-slate-400 transition">
+                </div>
+            </div>
+        </div>
+
+        <!-- Visibility -->
+        <div class="p-6 space-y-4">
+            <h3 class="text-sm font-semibold text-slate-700 uppercase tracking-wider">Visibility</h3>
+
+            <label class="flex items-start gap-3 p-4 border border-surface-border rounded-xl cursor-pointer
+                          hover:border-brand-500 hover:bg-brand-50/50 transition-colors group">
+                <input type="checkbox" name="is_public" value="on"
+                       class="w-4 h-4 mt-0.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                <div>
+                    <p class="text-sm font-medium text-slate-800">Make course public</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Public courses appear in the catalogue and can be found by students.</p>
+                </div>
+            </label>
+        </div>
+
+        <!-- Actions -->
+        <div class="p-6 flex items-center justify-between">
+            <a href="/instructor/courses"
+               class="text-sm text-slate-500 hover:text-slate-700 font-medium">
+                Cancel
+            </a>
+            <button type="submit"
+                    class="flex items-center gap-2 py-2.5 px-6 bg-brand-600 hover:bg-brand-700
+                           text-white text-sm font-semibold rounded-xl transition-colors shadow-sm">
+                <span>Create &amp; Edit Course</span>
+                <svg id="create-spinner" class="htmx-indicator w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                </svg>
+            </button>
+        </div>
+    </form>
+</div>
+{{end}}

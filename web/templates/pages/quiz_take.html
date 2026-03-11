@@ -1,0 +1,316 @@
+{{template "base.html" .}}
+
+{{define "title"}}{{.Quiz.Title}} — iAssist LMS{{end}}
+{{define "head"}}{{end}}
+{{define "scripts"}}
+<script>
+(function () {
+    // ── Timer ───────────────────────────────────────────────────────────────────
+    const REMAIN = {{if .RemainSecs}}{{.RemainSecs}}{{else}}null{{end}};
+    const timerEl = document.getElementById('quiz-timer');
+    const timerBar = document.getElementById('timer-bar');
+    let elapsed = 0;
+    let totalSecs = REMAIN;
+
+    if (REMAIN !== null && timerEl) {
+        const tick = setInterval(() => {
+            totalSecs--;
+            elapsed++;
+            if (totalSecs <= 0) {
+                clearInterval(tick);
+                document.getElementById('time-spent').value = elapsed;
+                document.getElementById('quiz-form').requestSubmit();
+                return;
+            }
+            const m = Math.floor(totalSecs / 60);
+            const s = totalSecs % 60;
+            timerEl.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+            if (timerBar) {
+                const pct = (totalSecs / REMAIN) * 100;
+                timerBar.style.width = pct + '%';
+                if (pct < 20) timerBar.classList.add('bg-red-500');
+                else if (pct < 40) timerBar.classList.add('bg-amber-400');
+            }
+            if (totalSecs === 300) alert('⏰ 5 minutes remaining!');
+        }, 1000);
+    } else if (timerEl) {
+        // Count up when no limit
+        setInterval(() => {
+            elapsed++;
+            const m = Math.floor(elapsed / 60);
+            const s = elapsed % 60;
+            timerEl.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        }, 1000);
+    }
+
+    // ── Question navigation ──────────────────────────────────────────────────
+    let current = 0;
+    const questions = document.querySelectorAll('.question-card');
+    const navDots  = document.querySelectorAll('.nav-dot');
+    const total = questions.length;
+
+    function goTo(idx) {
+        if (idx < 0 || idx >= total) return;
+        questions[current].classList.add('hidden');
+        navDots[current].classList.remove('bg-brand-600');
+        navDots[current].classList.add('bg-slate-200');
+        current = idx;
+        questions[current].classList.remove('hidden');
+        navDots[current].classList.add('bg-brand-600');
+        navDots[current].classList.remove('bg-slate-200');
+        document.getElementById('q-counter').textContent = `${current + 1} / ${total}`;
+        document.getElementById('btn-prev').disabled = current === 0;
+        document.getElementById('btn-next').style.display = current === total - 1 ? 'none' : '';
+        document.getElementById('btn-submit').style.display = current === total - 1 ? '' : 'none';
+    }
+
+    window.goPrev = () => { document.getElementById('time-spent').value = elapsed; goTo(current - 1); };
+    window.goNext = () => { document.getElementById('time-spent').value = elapsed; goTo(current + 1); };
+    window.goToQ  = (i) => goTo(i);
+
+    // init
+    document.addEventListener('DOMContentLoaded', () => { goTo(0); });
+
+    // Mark dot as answered when user interacts
+    document.addEventListener('change', (e) => {
+        if (e.target.closest('.question-card')) {
+            navDots[current].classList.add('ring-2', 'ring-emerald-400');
+        }
+    });
+    document.addEventListener('input', (e) => {
+        if (e.target.closest('.question-card') && e.target.tagName === 'TEXTAREA') {
+            navDots[current].classList.add('ring-2', 'ring-emerald-400');
+        }
+    });
+
+    // Warn before leaving
+    window.addEventListener('beforeunload', (e) => {
+        e.preventDefault();
+        e.returnValue = '';
+    });
+})();
+</script>
+{{end}}
+{{define "content"}}
+<!-- Full-page quiz chrome (no sidebar) -->
+<div class="min-h-screen bg-slate-50 flex flex-col">
+
+    <!-- Quiz header bar -->
+    <header class="sticky top-0 z-30 bg-white border-b border-surface-border shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0">
+                <svg class="w-5 h-5 text-brand-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                </svg>
+                <h1 class="text-sm font-semibold text-slate-800 truncate">{{.Quiz.Title}}</h1>
+            </div>
+
+            <!-- Timer -->
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span id="quiz-timer" class="text-sm font-mono font-bold text-slate-700">00:00</span>
+            </div>
+
+            <!-- Progress -->
+            <span id="q-counter" class="text-xs text-slate-500 font-medium flex-shrink-0">1 / {{.TotalCount}}</span>
+        </div>
+        {{if .RemainSecs}}
+        <!-- Timer progress bar -->
+        <div class="h-1 bg-slate-100">
+            <div id="timer-bar" class="h-full bg-brand-500 transition-all duration-1000" style="width:100%"></div>
+        </div>
+        {{end}}
+    </header>
+
+    <!-- Main quiz area -->
+    <main class="flex-1 max-w-4xl mx-auto w-full px-4 py-8">
+
+        {{if .Quiz.Instructions}}
+        <div class="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-2xl text-sm text-blue-700">
+            <strong class="font-semibold">Instructions: </strong>{{.Quiz.Instructions}}
+        </div>
+        {{end}}
+
+        <form id="quiz-form"
+              hx-post="/quiz/{{.Attempt.ID}}/submit"
+              hx-target="body"
+              hx-swap="outerHTML"
+              class="space-y-0">
+
+            <input type="hidden" id="time-spent" name="time_spent" value="0">
+
+            <!-- Question cards (only current visible) -->
+            {{range $i, $item := .TakeQuestions}}
+            <div class="question-card hidden bg-white border border-surface-border rounded-2xl shadow-card p-6 md:p-8"
+                 data-index="{{$i}}">
+
+                <!-- Question header -->
+                <div class="flex items-start justify-between gap-4 mb-4">
+                    <div>
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wide">
+                            Question {{add $i 1}}
+                        </span>
+                        <span class="ml-2 text-xs text-slate-400">· {{printf "%.0f" $item.Points}} pts</span>
+                    </div>
+                    <!-- Type badge -->
+                    <span class="px-2 py-0.5 text-xs rounded-full bg-brand-100 text-brand-700 font-medium flex-shrink-0">
+                        {{$item.QuestionType}}
+                    </span>
+                </div>
+
+                <!-- Question body -->
+                {{if $item.Question}}
+                <div class="prose prose-slate prose-sm max-w-none mb-6">
+                    {{if $item.Question.Title}}
+                    <p class="font-semibold text-slate-900 text-base mb-2">{{$item.Question.Title}}</p>
+                    {{end}}
+                    {{if $item.Question.Body}}
+                    <p class="text-slate-700">{{$item.Question.Body}}</p>
+                    {{end}}
+                </div>
+
+                <!-- Hidden fields for this question -->
+                <input type="hidden" name="responses[{{$i}}][question_id]" value="{{$item.QuestionID}}">
+
+                <!-- Answer area by type -->
+                {{$qtype := print $item.Question.QuestionType}}
+
+                {{if or (eq $qtype "mcq") (eq $qtype "true_false")}}
+                <!-- Radio options -->
+                <div class="space-y-2">
+                    {{range $j, $opt := $item.Question.Options}}
+                    <label class="flex items-center gap-3 p-3 rounded-xl border border-surface-border
+                                  hover:border-brand-300 hover:bg-brand-50/40 cursor-pointer transition-colors
+                                  has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
+                        <input type="radio"
+                               name="responses[{{$i}}][selected_options][]"
+                               value="{{$opt.ID}}"
+                               hx-post="/quiz/{{$.Attempt.ID}}/response"
+                               hx-trigger="change"
+                               hx-target="#save-indicator-{{$i}}"
+                               hx-swap="outerHTML"
+                               hx-include="closest .question-card"
+                               class="w-4 h-4 text-brand-600 border-slate-300 focus:ring-brand-500">
+                        <span class="text-sm text-slate-700 select-none">{{$opt.Body}}</span>
+                    </label>
+                    {{end}}
+                </div>
+
+                {{else if eq $qtype "multiple_answer"}}
+                <!-- Checkbox options -->
+                <div class="space-y-2">
+                    {{range $j, $opt := $item.Question.Options}}
+                    <label class="flex items-center gap-3 p-3 rounded-xl border border-surface-border
+                                  hover:border-brand-300 hover:bg-brand-50/40 cursor-pointer transition-colors
+                                  has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
+                        <input type="checkbox"
+                               name="responses[{{$i}}][selected_options][]"
+                               value="{{$opt.ID}}"
+                               class="w-4 h-4 rounded text-brand-600 border-slate-300 focus:ring-brand-500">
+                        <span class="text-sm text-slate-700 select-none">{{$opt.Body}}</span>
+                    </label>
+                    {{end}}
+                </div>
+
+                {{else if eq $qtype "short_answer"}}
+                <div>
+                    <input type="text"
+                           name="responses[{{$i}}][response_text]"
+                           placeholder="Your answer..."
+                           class="w-full px-3 py-2.5 text-sm border border-surface-border rounded-xl
+                                  focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                </div>
+
+                {{else if or (eq $qtype "essay")}}
+                <div>
+                    <textarea name="responses[{{$i}}][response_text]"
+                              rows="8"
+                              placeholder="Write your response here..."
+                              class="w-full px-3 py-2.5 text-sm border border-surface-border rounded-xl
+                                     resize-y focus:outline-none focus:ring-2 focus:ring-brand-500/30
+                                     focus:border-brand-500"></textarea>
+                    <p class="text-xs text-slate-400 mt-1">This response will be manually reviewed.</p>
+                </div>
+
+                {{else if eq $qtype "coding"}}
+                <div class="space-y-2">
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Your Solution</p>
+                    <textarea name="responses[{{$i}}][response_text]"
+                              rows="14"
+                              placeholder="Write your code here..."
+                              class="w-full px-3 py-2.5 text-xs border border-surface-border rounded-xl
+                                     font-mono resize-y focus:outline-none focus:ring-2 focus:ring-brand-500/30
+                                     focus:border-brand-500 bg-slate-950 text-slate-100 placeholder:text-slate-600"></textarea>
+                </div>
+
+                {{else if eq $qtype "fill_blank"}}
+                <div class="space-y-3">
+                    {{range $b, $opt := $item.Question.Options}}
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">Blank {{add $b 1}}</label>
+                        <input type="text"
+                               name="responses[{{$i}}][selected_options][]"
+                               placeholder="Fill in blank {{add $b 1}}..."
+                               class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl
+                                      focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                    </div>
+                    {{end}}
+                </div>
+                {{end}}
+
+                {{end}}{{/* end if .Question */}}
+
+                <!-- Per-question save indicator -->
+                <div id="save-indicator-{{$i}}" class="mt-3 h-4"></div>
+            </div>
+            {{end}}
+
+            <!-- Navigation bar -->
+            <div class="mt-6 flex items-center justify-between">
+                <button type="button" id="btn-prev" onclick="goPrev()" disabled
+                        class="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-600
+                               border border-surface-border rounded-xl hover:bg-slate-50 transition-colors
+                               disabled:opacity-40 disabled:cursor-not-allowed">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    Previous
+                </button>
+
+                <!-- Dot navigator -->
+                <div class="flex items-center gap-1.5 flex-wrap justify-center">
+                    {{range $i, $_ := .TakeQuestions}}
+                    <button type="button" onclick="goToQ({{$i}})"
+                            class="nav-dot w-2.5 h-2.5 rounded-full bg-slate-200 transition-all hover:scale-125"
+                            title="Question {{add $i 1}}"></button>
+                    {{end}}
+                </div>
+
+                <button type="button" id="btn-next" onclick="goNext()"
+                        class="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white
+                               bg-brand-600 hover:bg-brand-700 rounded-xl transition-colors">
+                    Next
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </button>
+
+                <button type="submit" id="btn-submit" style="display:none"
+                        class="flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white
+                               bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors shadow-sm"
+                        onclick="return confirm('Submit quiz? You cannot change your answers after this.')">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    Submit Quiz
+                </button>
+            </div>
+        </form>
+    </main>
+</div>
+{{end}}

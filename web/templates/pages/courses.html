@@ -1,0 +1,96 @@
+{{template "base.html" .}}
+
+{{define "title"}}Courses — iAssist LMS{{end}}
+
+{{define "content"}}
+<div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Page header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h2 class="text-xl font-semibold text-slate-900">Course Catalogue</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Discover and enroll in courses</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <!-- Search -->
+            <div class="relative">
+                <input type="text" name="q" placeholder="Search courses..."
+                       class="pl-9 pr-4 py-2 text-sm bg-white border border-surface-border rounded-xl
+                              focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+                              placeholder-slate-400 w-64 transition"
+                       hx-get="/partials/courses-list"
+                       hx-trigger="keyup changed delay:300ms"
+                       hx-target="#courses-grid"
+                       hx-include="[name='category'],[name='sort']">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" data-lucide="search"></svg>
+            </div>
+            {{if or (eq .User.Role "admin") (eq .User.Role "instructor")}}
+            <a href="/instructor/courses/new"
+               class="flex items-center gap-2 py-2 px-4 bg-brand-600 hover:bg-brand-700
+                      text-white text-sm font-semibold rounded-xl transition-colors">
+                <svg class="w-4 h-4" data-lucide="plus"></svg>
+                Create
+            </a>
+            {{end}}
+        </div>
+    </div>
+
+    <!-- Filter bar -->
+    <div class="flex items-center gap-3 flex-wrap">
+        <span class="text-sm text-slate-500 font-medium">Filter:</span>
+        <div class="flex gap-2 flex-wrap">
+            <button class="px-3.5 py-1.5 text-xs font-medium rounded-full bg-brand-600 text-white"
+                           hx-get="/partials/courses-list" hx-target="#courses-grid"
+                           hx-vals='{"category":""}'>
+                All
+            </button>
+            {{range .Categories}}
+            <button class="px-3.5 py-1.5 text-xs font-medium rounded-full bg-white border border-surface-border
+                           text-slate-600 hover:border-brand-500 hover:text-brand-600 transition-colors"
+                    hx-get="/partials/courses-list" hx-target="#courses-grid"
+                    hx-vals='{"category": "{{.}}"}'>
+                {{.}}
+            </button>
+            {{end}}
+        </div>
+
+        <!-- Sort -->
+        <div class="ml-auto">
+            <select name="sort"
+                    class="text-sm border border-surface-border rounded-lg px-3 py-1.5 text-slate-600
+                           focus:outline-none focus:ring-2 focus:ring-brand-500/30 bg-white"
+                    hx-get="/partials/courses-list" hx-target="#courses-grid"
+                    hx-trigger="change">
+                <option value="newest">Newest first</option>
+                <option value="popular">Most popular</option>
+                <option value="alphabetical">A–Z</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Courses grid (HTMX-populated) -->
+    <div id="courses-grid"
+         class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+         hx-get="/partials/courses-list" hx-trigger="load">
+
+        <!-- Loading skeleton -->
+        {{range $i := (sequence 8)}}
+        <div class="bg-white rounded-2xl border border-surface-border overflow-hidden animate-pulse">
+            <div class="aspect-video bg-slate-100"></div>
+            <div class="p-4 space-y-2">
+                <div class="h-4 bg-slate-100 rounded w-3/4"></div>
+                <div class="h-3 bg-slate-100 rounded w-full"></div>
+                <div class="h-3 bg-slate-100 rounded w-2/3"></div>
+                <div class="flex items-center gap-2 mt-3">
+                    <div class="w-5 h-5 bg-slate-100 rounded-full"></div>
+                    <div class="h-3 bg-slate-100 rounded w-1/3"></div>
+                </div>
+            </div>
+        </div>
+        {{end}}
+    </div>
+
+    <!-- Pagination (HTMX) -->
+    <div id="courses-pagination" class="flex justify-center"></div>
+</div>
+{{end}}

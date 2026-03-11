@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{block "title" .}}iAssist LMS{{end}}</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              brand: {
+                50:  '#f0f4ff', 100: '#e0eaff', 200: '#c7d7fe',
+                500: '#4f6ef7', 600: '#3b55e6', 700: '#2d43c9',
+                800: '#243399', 900: '#1a2566',
+              },
+              surface: { DEFAULT: '#ffffff', muted: '#f8fafc', border: '#e2e8f0' }
+            },
+            fontFamily: {
+              sans: ['Inter', 'system-ui', 'sans-serif'],
+              mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+            },
+            boxShadow: {
+              'card':       '0 1px 3px 0 rgba(0,0,0,.06), 0 1px 2px -1px rgba(0,0,0,.04)',
+              'card-hover': '0 4px 12px 0 rgba(0,0,0,.08)',
+              'modal':      '0 20px 60px -10px rgba(0,0,0,.25)',
+            }
+          }
+        }
+      }
+    </script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js" defer></script>
+    <script defer>
+      document.addEventListener('DOMContentLoaded', () => lucide.createIcons());
+      document.addEventListener('htmx:afterSwap',   () => lucide.createIcons());
+      document.addEventListener('htmx:afterSettle', () => lucide.createIcons());
+    </script>
+
+    <style>
+      body { font-family: 'Inter', system-ui, sans-serif; }
+      #htmx-progress {
+        position:fixed; top:0; left:0; height:3px; z-index:9999;
+        background:linear-gradient(90deg,#4f6ef7,#818cf8);
+        width:0; opacity:0; pointer-events:none;
+        box-shadow:0 0 8px rgba(79,110,247,.6);
+        transition:width .1s ease, opacity .3s ease;
+      }
+      #htmx-progress.running { width:70%; opacity:1; transition:width 1.6s ease; }
+      #htmx-progress.done    { width:100%!important; opacity:0; transition:width .05s,opacity .4s .1s; }
+      .htmx-indicator              { opacity:0; transition:opacity 200ms ease-in; }
+      .htmx-request .htmx-indicator,
+      .htmx-request.htmx-indicator { opacity:1; }
+      ::-webkit-scrollbar        { width:6px; height:6px; }
+      ::-webkit-scrollbar-track  { background:#f1f5f9; }
+      ::-webkit-scrollbar-thumb  { background:#cbd5e1; border-radius:3px; }
+      .nav-link.active     { background:#e0eaff; color:#3b55e6; }
+      .nav-link.active svg { color:#3b55e6; }
+      @keyframes slide-in-right  { from{transform:translateX(110%)} to{transform:translateX(0)} }
+      @keyframes slide-out-right { from{transform:translateX(0)}    to{transform:translateX(110%)} }
+      @keyframes fade-in-scale   { from{opacity:0;transform:scale(.97)} to{opacity:1;transform:scale(1)} }
+      #toast-stack {
+        position:fixed; bottom:1.5rem; right:1.5rem; z-index:9998;
+        display:flex; flex-direction:column-reverse; gap:.5rem;
+        pointer-events:none; max-width:400px;
+      }
+      .toast {
+        pointer-events:auto; min-width:280px; max-width:400px;
+        border-radius:.875rem; padding:.75rem 1rem;
+        display:flex; align-items:flex-start; gap:.625rem;
+        box-shadow:0 8px 24px rgba(0,0,0,.12);
+        animation:slide-in-right .25s ease-out forwards;
+      }
+      .toast.removing    { animation:slide-out-right .25s ease-in forwards; }
+      .toast-success { background:#f0fdf4; border:1px solid #a7f3d0; color:#065f46; }
+      .toast-error   { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; }
+      .toast-warning { background:#fffbeb; border:1px solid #fde68a; color:#92400e; }
+      .toast-info    { background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; }
+      .toast-icon    { flex-shrink:0; width:1rem; height:1rem; margin-top:.15rem; }
+      .toast-msg     { font-size:.8125rem; font-weight:500; flex:1; line-height:1.45; }
+      .toast-close   { flex-shrink:0; opacity:.5; cursor:pointer; font-size:1.15rem;
+                       background:none; border:none; color:inherit; padding:0 0 0 .25rem; line-height:1; }
+      .toast-close:hover { opacity:1; }
+      #confirm-overlay {
+        position:fixed; inset:0; z-index:9997;
+        background:rgba(15,23,42,.45); backdrop-filter:blur(3px);
+        display:flex; align-items:center; justify-content:center;
+      }
+      #confirm-overlay.hidden { display:none; }
+      #confirm-box {
+        background:#fff; border-radius:1.25rem;
+        padding:1.75rem 2rem; max-width:420px; width:90vw;
+        box-shadow:0 20px 60px -10px rgba(0,0,0,.28);
+        animation:fade-in-scale .18s ease-out forwards;
+      }
+      .prose a { color:#3b55e6; text-decoration:underline; }
+    </style>
+
+    {{block "head" .}}{{end}}
+</head>
+<body class="h-full bg-surface-muted text-slate-800 antialiased">
+
+<div id="htmx-progress"></div>
+
+<div class="flex h-full" id="app-shell">
+    <div id="mobile-sidebar-overlay"
+         class="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm hidden md:hidden"
+         onclick="closeMobileSidebar()"></div>
+    <div id="mobile-sidebar"
+         class="fixed inset-y-0 left-0 z-50 w-64 -translate-x-full
+                transition-transform duration-200 ease-in-out md:hidden">
+        {{template "partials/sidebar.html" .}}
+    </div>
+    <div class="hidden md:flex">
+        {{template "partials/sidebar.html" .}}
+    </div>
+    <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
+        {{template "partials/topbar.html" .}}
+        <main class="flex-1 overflow-y-auto p-6" id="main-content">
+            {{block "content" .}}{{end}}
+        </main>
+    </div>
+</div>
+
+<div id="toast-stack" aria-live="polite" aria-atomic="false"></div>
+
+<div id="confirm-overlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div id="confirm-box">
+        <div class="flex items-start gap-3 mb-5">
+            <div id="confirm-icon-wrap"
+                 class="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 bg-red-100">
+                <svg class="w-5 h-5 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                </svg>
+            </div>
+            <div>
+                <h3 id="confirm-title" class="text-sm font-bold text-slate-900 mb-1">Are you sure?</h3>
+                <p id="confirm-message" class="text-sm text-slate-500 leading-relaxed">This action cannot be undone.</p>
+            </div>
+        </div>
+        <div class="flex gap-2 justify-end">
+            <button id="confirm-cancel" onclick="window._confirmResolve(false)"
+                    class="px-4 py-2 text-sm font-semibold text-slate-600 border border-surface-border
+                           hover:bg-slate-50 rounded-xl transition-colors">Cancel</button>
+            <button id="confirm-ok" onclick="window._confirmResolve(true)"
+                    class="px-4 py-2 text-sm font-semibold text-white bg-red-600
+                           hover:bg-red-700 rounded-xl transition-colors">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+    var bar = document.getElementById('htmx-progress');
+    document.addEventListener('htmx:beforeRequest', function() { bar.className='running'; });
+    document.addEventListener('htmx:afterRequest',  function() {
+        bar.className='done';
+        setTimeout(function(){ bar.className=''; }, 500);
+    });
+    var ICONS = {
+      success: '<svg class="toast-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+      error:   '<svg class="toast-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+      warning: '<svg class="toast-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>',
+      info:    '<svg class="toast-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+    };
+    window.showToast = function(message, type, duration) {
+        type=type||'info'; duration=duration||4000;
+        var stack=document.getElementById('toast-stack');
+        if(!stack) return;
+        var t=document.createElement('div');
+        t.className='toast toast-'+type;
+        t.innerHTML=(ICONS[type]||ICONS.info)+'<span class="toast-msg">'+message+'</span><button class="toast-close" onclick="window.removeToast(this.parentElement)" aria-label="Dismiss">\u00d7</button>';
+        stack.appendChild(t);
+        t._timer=setTimeout(function(){ window.removeToast(t); }, duration);
+    };
+    window.removeToast = function(t) {
+        if(!t||t._removing) return;
+        t._removing=true; clearTimeout(t._timer);
+        t.classList.add('removing');
+        t.addEventListener('animationend', function(){ t.remove(); }, {once:true});
+    };
+    document.addEventListener('showToast', function(e) {
+        if(e.detail) window.showToast(e.detail.message, e.detail.type);
+    });
+    document.addEventListener('htmx:trigger', function(e) {
+        var d=e.detail;
+        if(d&&d.showToast) window.showToast(d.showToast.message, d.showToast.type);
+    });
+    window.confirm = function(message, opts) {
+        opts=opts||{};
+        var overlay=document.getElementById('confirm-overlay');
+        document.getElementById('confirm-title').textContent   = opts.title||'Are you sure?';
+        document.getElementById('confirm-message').textContent = message||'This action cannot be undone.';
+        document.getElementById('confirm-ok').textContent      = opts.okText||'Confirm';
+        document.getElementById('confirm-cancel').textContent  = opts.cancelText||'Cancel';
+        var isDanger=(opts.variant!=='safe');
+        var okBtn=document.getElementById('confirm-ok');
+        var iconWrap=document.getElementById('confirm-icon-wrap');
+        okBtn.style.background   = isDanger ? '#dc2626' : '#3b55e6';
+        iconWrap.style.background= isDanger ? '#fee2e2' : '#e0eaff';
+        overlay.classList.remove('hidden');
+        okBtn.focus();
+        return new Promise(function(resolve) {
+            window._confirmResolve=function(val){ overlay.classList.add('hidden'); resolve(val); };
+        });
+    };
+    document.addEventListener('htmx:confirm', function(e) {
+        var msg=e.target.getAttribute('hx-confirm-message');
+        if(!msg) return;
+        e.preventDefault();
+        window.confirm(msg, {variant:'danger', okText:'Delete'}).then(function(ok) {
+            if(ok) e.detail.issueRequest(true);
+        });
+    });
+    window.openMobileSidebar = function() {
+        document.getElementById('mobile-sidebar').style.transform='translateX(0)';
+        document.getElementById('mobile-sidebar-overlay').classList.remove('hidden');
+        document.body.style.overflow='hidden';
+    };
+    window.closeMobileSidebar = function() {
+        document.getElementById('mobile-sidebar').style.transform='';
+        document.getElementById('mobile-sidebar-overlay').classList.add('hidden');
+        document.body.style.overflow='';
+    };
+    document.addEventListener('click', function(e) {
+        var pm=document.getElementById('profile-menu');
+        if(pm&&!pm.classList.contains('hidden')
+           &&!e.target.closest('#profile-menu')
+           &&!e.target.closest('[onclick*="profile-menu"]')) { pm.classList.add('hidden'); }
+    });
+    document.addEventListener('keydown', function(e) {
+        if(e.key!=='Escape') return;
+        var overlay=document.getElementById('confirm-overlay');
+        if(overlay&&!overlay.classList.contains('hidden')) window._confirmResolve&&window._confirmResolve(false);
+        window.closeMobileSidebar();
+        var pm=document.getElementById('profile-menu');
+        if(pm) pm.classList.add('hidden');
+    });
+}());
+</script>
+
+{{block "scripts" .}}{{end}}
+</body>
+</html>

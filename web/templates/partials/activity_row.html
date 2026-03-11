@@ -1,0 +1,48 @@
+{{define "partials/activity_row.html"}}
+<div class="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 transition-colors"
+     data-activity-id="{{.Activity.ID}}">
+    <!-- Activity drag handle -->
+    <svg class="drag-handle w-3.5 h-3.5 text-slate-300 flex-shrink-0" fill="none"
+         viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/>
+    </svg>
+
+    <!-- Icon by type -->
+    <div class="w-6 h-6 rounded flex items-center justify-center flex-shrink-0
+                {{if eq .Activity.ActivityType "quiz"}}bg-blue-50{{else if eq .Activity.ActivityType "assignment"}}bg-amber-50{{else if eq .Activity.ActivityType "coding_lab"}}bg-purple-50{{else if eq .Activity.ActivityType "aale"}}bg-rose-50{{else}}bg-slate-100{{end}}">
+        <svg class="w-3.5 h-3.5
+                    {{if eq .Activity.ActivityType "quiz"}}text-blue-500{{else if eq .Activity.ActivityType "assignment"}}text-amber-500{{else if eq .Activity.ActivityType "coding_lab"}}text-purple-500{{else if eq .Activity.ActivityType "aale"}}text-rose-500{{else}}text-slate-400{{end}}"
+             fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            {{if eq .Activity.ActivityType "quiz"}}
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            {{else if eq .Activity.ActivityType "assignment"}}
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            {{else if eq .Activity.ActivityType "coding_lab"}}
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+            {{else if eq .Activity.ActivityType "aale"}}
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            {{else}}
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+            {{end}}
+        </svg>
+    </div>
+
+    <span class="flex-1 text-sm text-slate-700 truncate">{{.Activity.Title}}</span>
+    <span class="text-xs text-slate-400 capitalize flex-shrink-0">{{.Activity.ActivityType}}</span>
+
+    <button class="p-1 text-slate-300 hover:text-red-500 transition-colors"
+            hx-delete="/instructor/courses/{{.CourseID}}/activities/{{.Activity.ID}}"
+            hx-confirm="Delete this activity?"
+            hx-target="closest [data-activity-id]"
+            hx-swap="outerHTML">
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+    </button>
+</div>
+{{end}}

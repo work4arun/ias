@@ -1,0 +1,121 @@
+{{define "partials/qtype_fill_blank.html"}}
+<div class="bg-white border border-surface-border rounded-2xl shadow-card p-6 space-y-5">
+    <div>
+        <h3 class="text-sm font-semibold text-slate-700 uppercase tracking-wider">Fill in the Blank</h3>
+        <p class="text-xs text-slate-400 mt-0.5">
+            Use <code class="px-1 py-0.5 bg-slate-100 text-brand-600 rounded text-xs font-mono">{{"{{"}}BLANK{{"}}"}}</code>
+            in the question body above to mark blanks. Then define answers for each blank here.
+        </p>
+    </div>
+
+    <!-- Blanks list -->
+    <div>
+        <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-semibold text-slate-600">Blank Answers</label>
+            <button type="button"
+                    onclick="addBlank()"
+                    class="flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700 transition-colors">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                Add Blank
+            </button>
+        </div>
+
+        <div id="blanks-list" class="space-y-3">
+            <!-- Blank 1 -->
+            <div class="blank-row border border-surface-border rounded-xl p-4 space-y-3 bg-slate-50/40">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-brand-600 flex items-center justify-center
+                                     text-xs font-bold text-white">1</span>
+                        <span class="text-xs font-semibold text-slate-600">Blank #1</span>
+                    </div>
+                    <button type="button" onclick="this.closest('.blank-row').remove()"
+                            class="p-1 text-slate-300 hover:text-red-500 transition-colors">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">
+                        Correct Answer(s)
+                        <span class="text-slate-400 font-normal">— separate alternatives with a pipe |</span>
+                    </label>
+                    <input type="text" name="option_body[]"
+                           placeholder="e.g. nucleus | cell nucleus"
+                           class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl
+                                  focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                    <input type="hidden" name="option_correct[]" value="0">
+                </div>
+
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" name="fb_case_sensitive[]" value="0"
+                           class="w-3.5 h-3.5 rounded text-brand-600 border-slate-300">
+                    <span class="text-xs text-slate-500">Case-sensitive match for this blank</span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hint -->
+    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex gap-2.5">
+        <svg class="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <p class="text-xs text-amber-700">
+            Make sure the number of blank answers here matches the number of
+            <code class="font-mono bg-amber-100 px-1 rounded">{{"{{"}}BLANK{{"}}"}}</code>
+            markers in your question body.
+        </p>
+    </div>
+</div>
+
+<script>
+(function() {
+    let blankCount = 1;
+
+    window.addBlank = function() {
+        blankCount++;
+        const container = document.getElementById('blanks-list');
+        const row = document.createElement('div');
+        row.className = 'blank-row border border-surface-border rounded-xl p-4 space-y-3 bg-slate-50/40';
+        row.innerHTML = `
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-full bg-brand-600 flex items-center justify-center
+                                 text-xs font-bold text-white">${blankCount}</span>
+                    <span class="text-xs font-semibold text-slate-600">Blank #${blankCount}</span>
+                </div>
+                <button type="button" onclick="this.closest('.blank-row').remove()"
+                        class="p-1 text-slate-300 hover:text-red-500 transition-colors">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">
+                    Correct Answer(s)
+                    <span class="text-slate-400 font-normal">— separate alternatives with a pipe |</span>
+                </label>
+                <input type="text" name="option_body[]"
+                       placeholder="e.g. answer | alternative answer"
+                       class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl
+                              focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                <input type="hidden" name="option_correct[]" value="${blankCount - 1}">
+            </div>
+            <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" name="fb_case_sensitive[]" value="${blankCount - 1}"
+                       class="w-3.5 h-3.5 rounded text-brand-600 border-slate-300">
+                <span class="text-xs text-slate-500">Case-sensitive match for this blank</span>
+            </label>
+        `;
+        container.appendChild(row);
+    };
+})();
+</script>
+{{end}}

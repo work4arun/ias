@@ -1,0 +1,14 @@
+{{define "partials/grade_cell.html"}}
+{{/* Rendered after an inline grade save — replaces the click-to-edit cell.
+     Data: *gradebook.Grade (Score, UserID, GradeItemID, IsPublished) */}}
+<div class="grade-cell-click inline-flex flex-col items-center justify-center
+            w-16 h-8 rounded-lg text-xs font-semibold cursor-pointer
+            hover:ring-2 hover:ring-brand-300 transition-all
+            {{if .IsPublished}}bg-emerald-50 text-emerald-700{{else}}bg-slate-50 text-slate-600{{end}}"
+     data-item-id="{{.GradeItemID}}"
+     data-student-id="{{.UserID}}"
+     data-max=""
+     data-score="{{printf "%.0f" .Score}}">
+    {{printf "%.0f" .Score}}
+</div>
+{{end}}

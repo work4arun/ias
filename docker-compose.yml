@@ -1,0 +1,71 @@
+version: '3.9'
+
+services:
+
+  # ─── PostgreSQL ──────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: iassist-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       iassist_lms
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Redis (for future session store / rate limiting / event queue) ──────────
+  redis:
+    image: redis:7-alpine
+    container_name: iassist-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ─── iAssist LMS Application ─────────────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: iassist-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      APP_ENV:       development
+      APP_VERSION:   1.0.0
+      DB_HOST:       postgres
+      DB_PORT:       5432
+      DB_USER:       postgres
+      DB_PASSWORD:   postgres
+      DB_NAME:       iassist_lms
+      DB_SSLMODE:    disable
+      JWT_SECRET:    change-me-in-production-super-secret-key
+      SERVER_PORT:   8080
+      REDIS_URL:     redis://redis:6379
+    volumes:
+      - ./web:/app/web:ro  # serve templates and static files
+
+volumes:
+  postgres_data:
+  redis_data:

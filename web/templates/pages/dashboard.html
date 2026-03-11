@@ -1,0 +1,143 @@
+{{template "base.html" .}}
+
+{{define "title"}}Dashboard — iAssist LMS{{end}}
+
+{{define "content"}}
+<div class="max-w-7xl mx-auto space-y-8">
+
+    <!-- Welcome bar -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h2 class="text-xl font-semibold text-slate-900">Good {{.Greeting}}, {{.User.FullName}} 👋</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Here's what's happening in your courses today.</p>
+        </div>
+        {{if or (eq .User.Role "admin") (eq .User.Role "instructor")}}
+        <a href="/instructor/courses/new"
+           class="flex items-center gap-2 py-2 px-4 bg-brand-600 hover:bg-brand-700
+                  text-white text-sm font-semibold rounded-xl transition-colors shadow-sm">
+            <svg class="w-4 h-4" data-lucide="plus"></svg>
+            New Course
+        </a>
+        {{end}}
+    </div>
+
+    <!-- Stats row -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+
+        <div class="bg-white rounded-2xl border border-surface-border p-5 shadow-card">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Enrolled</span>
+                <div class="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center">
+                    <svg class="w-4 h-4 text-blue-500" data-lucide="book-open"></svg>
+                </div>
+            </div>
+            <p class="text-2xl font-bold text-slate-900">{{.Stats.EnrolledCourses}}</p>
+            <p class="text-xs text-slate-400 mt-1">Active courses</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-surface-border p-5 shadow-card">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Due Soon</span>
+                <div class="w-8 h-8 bg-amber-50 rounded-lg flex items-center justify-center">
+                    <svg class="w-4 h-4 text-amber-500" data-lucide="clock"></svg>
+                </div>
+            </div>
+            <p class="text-2xl font-bold text-slate-900">{{.Stats.DueSoon}}</p>
+            <p class="text-xs text-slate-400 mt-1">Activities this week</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-surface-border p-5 shadow-card">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Completed</span>
+                <div class="w-8 h-8 bg-green-50 rounded-lg flex items-center justify-center">
+                    <svg class="w-4 h-4 text-green-500" data-lucide="check-circle-2"></svg>
+                </div>
+            </div>
+            <p class="text-2xl font-bold text-slate-900">{{.Stats.Completed}}</p>
+            <p class="text-xs text-slate-400 mt-1">Activities done</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-surface-border p-5 shadow-card">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Avg Grade</span>
+                <div class="w-8 h-8 bg-purple-50 rounded-lg flex items-center justify-center">
+                    <svg class="w-4 h-4 text-purple-500" data-lucide="trending-up"></svg>
+                </div>
+            </div>
+            <p class="text-2xl font-bold text-slate-900">{{.Stats.AvgGrade}}%</p>
+            <p class="text-xs text-slate-400 mt-1">Across all courses</p>
+        </div>
+    </div>
+
+    <!-- Main content grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Enrolled courses -->
+        <div class="lg:col-span-2 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-semibold text-slate-800">My Courses</h3>
+                <a href="/courses" class="text-sm text-brand-600 hover:text-brand-700 font-medium">View all →</a>
+            </div>
+
+            <div class="space-y-3" hx-get="/partials/my-courses" hx-trigger="load" hx-swap="innerHTML">
+                <!-- Skeleton loader -->
+                {{range $i := (sequence 3)}}
+                <div class="bg-white rounded-2xl border border-surface-border p-4 animate-pulse">
+                    <div class="flex gap-4">
+                        <div class="w-16 h-16 bg-slate-100 rounded-xl flex-shrink-0"></div>
+                        <div class="flex-1 space-y-2">
+                            <div class="h-4 bg-slate-100 rounded w-3/4"></div>
+                            <div class="h-3 bg-slate-100 rounded w-1/2"></div>
+                            <div class="h-2 bg-slate-100 rounded w-full mt-3"></div>
+                        </div>
+                    </div>
+                </div>
+                {{end}}
+            </div>
+        </div>
+
+        <!-- Right column -->
+        <div class="space-y-6">
+
+            <!-- Upcoming deadlines -->
+            <div class="bg-white rounded-2xl border border-surface-border p-5 shadow-card">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-semibold text-slate-800">Upcoming Deadlines</h3>
+                    <a href="/calendar" class="text-xs text-brand-600 hover:text-brand-700">View calendar</a>
+                </div>
+                <div hx-get="/partials/upcoming-deadlines" hx-trigger="load" hx-swap="innerHTML"
+                     class="space-y-3">
+                    <div class="space-y-3 animate-pulse">
+                        {{range $i := (sequence 4)}}
+                        <div class="flex gap-3">
+                            <div class="w-9 h-9 bg-slate-100 rounded-lg flex-shrink-0"></div>
+                            <div class="flex-1 space-y-1.5">
+                                <div class="h-3 bg-slate-100 rounded w-3/4"></div>
+                                <div class="h-3 bg-slate-100 rounded w-1/2"></div>
+                            </div>
+                        </div>
+                        {{end}}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent announcements -->
+            <div class="bg-white rounded-2xl border border-surface-border p-5 shadow-card">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-semibold text-slate-800">Announcements</h3>
+                </div>
+                <div hx-get="/partials/announcements" hx-trigger="load" hx-swap="innerHTML"
+                     class="space-y-3 animate-pulse">
+                    {{range $i := (sequence 2)}}
+                    <div class="space-y-1.5">
+                        <div class="h-3 bg-slate-100 rounded w-5/6"></div>
+                        <div class="h-3 bg-slate-100 rounded w-2/3"></div>
+                        <div class="h-3 bg-slate-100 rounded w-1/3"></div>
+                    </div>
+                    {{end}}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{{end}}

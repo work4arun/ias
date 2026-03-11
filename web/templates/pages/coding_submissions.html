@@ -1,0 +1,88 @@
+{{template "base.html" .}}
+
+{{define "title"}}My Submissions — iAssist LMS{{end}}
+{{define "head"}}{{end}}
+{{define "scripts"}}{{end}}
+
+{{define "content"}}
+<div class="max-w-4xl mx-auto py-8 px-4">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">My Submissions</h1>
+            <p class="text-sm text-slate-500 mt-0.5">All your code submissions across problems</p>
+        </div>
+        <a href="/coding-lab"
+           class="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white
+                  bg-brand-600 hover:bg-brand-700 rounded-xl transition-colors">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+            </svg>
+            Coding Lab
+        </a>
+    </div>
+
+    {{if not .Submissions}}
+    <div class="bg-white border border-surface-border rounded-2xl shadow-card p-12 text-center">
+        <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-4">
+            <svg class="w-7 h-7 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                      d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+            </svg>
+        </div>
+        <p class="text-base font-semibold text-slate-700">No submissions yet</p>
+        <p class="text-sm text-slate-400 mt-1">Write and submit your first solution in the Coding Lab</p>
+        <a href="/coding-lab" class="mt-4 inline-block px-5 py-2 text-sm font-semibold text-white
+                                      bg-brand-600 hover:bg-brand-700 rounded-xl transition-colors">
+            Open Coding Lab
+        </a>
+    </div>
+    {{else}}
+    <div class="bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden">
+        <table class="w-full text-sm">
+            <thead class="bg-slate-50 border-b border-surface-border">
+                <tr>
+                    <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">#</th>
+                    <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                    <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Language</th>
+                    <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Tests</th>
+                    <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Score</th>
+                    <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Submitted</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-surface-border">
+                {{range $i, $s := .Submissions}}
+                <tr class="hover:bg-slate-50 transition-colors cursor-pointer"
+                    hx-get="/coding/submissions/{{$s.ID}}"
+                    hx-target="#submission-detail"
+                    hx-swap="innerHTML">
+                    <td class="px-4 py-3 text-xs text-slate-400">{{add $i 1}}</td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-0.5 text-xs font-semibold rounded-full {{$s.Status.BadgeClass}}">
+                            {{$s.Status.Label}}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3 text-xs font-medium text-slate-700">{{$s.Language}}</td>
+                    <td class="px-4 py-3 text-xs text-slate-600">
+                        {{if $s.TestsTotal}}
+                        {{$s.TestsPassed}}/{{$s.TestsTotal}}
+                        {{else}}—{{end}}
+                    </td>
+                    <td class="px-4 py-3 text-xs text-slate-600">
+                        {{if $s.MaxScore}}{{printf "%.0f" $s.Score}}/{{printf "%.0f" $s.MaxScore}}{{else}}—{{end}}
+                    </td>
+                    <td class="px-4 py-3 text-xs text-slate-400">
+                        {{$s.SubmittedAt.Format "Jan 2, 15:04"}}
+                    </td>
+                </tr>
+                {{end}}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Submission detail panel (loaded on click) -->
+    <div id="submission-detail" class="mt-4"></div>
+    {{end}}
+</div>
+{{end}}

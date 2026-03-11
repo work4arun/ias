@@ -1,0 +1,53 @@
+{{define "partials/qtype_short_answer.html"}}
+<div class="bg-white border border-surface-border rounded-2xl shadow-card p-6 space-y-5">
+    <div>
+        <h3 class="text-sm font-semibold text-slate-700 uppercase tracking-wider">Short Answer</h3>
+        <p class="text-xs text-slate-400 mt-0.5">Students will type a brief answer. Define acceptable answers below.</p>
+    </div>
+
+    <!-- Accepted answers -->
+    <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1.5">
+            Accepted Answers
+            <span class="text-slate-400 font-normal ml-1">(one per line, case-insensitive by default)</span>
+        </label>
+        <textarea name="option_body[]" rows="4"
+                  placeholder="e.g. photosynthesis&#10;Photosynthesis&#10;photo synthesis"
+                  class="w-full px-3 py-2.5 text-sm border border-surface-border rounded-xl resize-y
+                         focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+                         placeholder:text-slate-300 font-mono"></textarea>
+        <!-- Mark first answer as correct placeholder (backend uses lines) -->
+        <input type="hidden" name="option_correct[]" value="0">
+        <p class="text-xs text-slate-400 mt-1.5">
+            Enter each acceptable answer on its own line. Grading matches any of these exactly (trimmed).
+        </p>
+    </div>
+
+    <!-- Answer constraints -->
+    <div class="grid grid-cols-2 gap-4">
+        <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Min Length (chars)</label>
+            <input type="number" name="sa_min_length" min="0" value="1" placeholder="1"
+                   class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl
+                          focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+        </div>
+        <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Max Length (chars)</label>
+            <input type="number" name="sa_max_length" min="1" value="500" placeholder="500"
+                   class="w-full px-3 py-2 text-sm border border-surface-border rounded-xl
+                          focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+        </div>
+    </div>
+
+    <!-- Case sensitivity toggle -->
+    <label class="flex items-center gap-2.5 cursor-pointer">
+        <div class="relative">
+            <input type="checkbox" name="sa_case_sensitive" class="sr-only peer">
+            <div class="w-9 h-5 bg-slate-200 rounded-full peer-checked:bg-brand-600 transition-colors"></div>
+            <div class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow
+                        transition-transform peer-checked:translate-x-4"></div>
+        </div>
+        <span class="text-sm text-slate-600">Case-sensitive matching</span>
+    </label>
+</div>
+{{end}}

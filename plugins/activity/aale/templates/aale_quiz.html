@@ -1,0 +1,309 @@
+{{/*
+  aale_quiz.html — Student-facing adaptive quiz interface.
+
+  Rendered by plugin.Render() and returned as an HTMX fragment.
+  The browser drives the CAT loop via HTMX requests to /plugins/aale/next
+  and /plugins/aale/respond.
+
+  Data contract (passed from plugin.go):
+    .ActivityID     string
+    .UserID         string
+    .SessionID      string
+    .Theta          float64  — current ability estimate
+    .ItemsAnswered  int
+    .MaxItems       int
+    .Completed      bool
+*/}}
+
+<div id="aale-quiz"
+     class="aale-quiz"
+     data-session-id="{{.SessionID}}"
+     data-activity-id="{{.ActivityID}}"
+     data-user-id="{{.UserID}}">
+
+  {{if .Completed}}
+  {{/* ── Completion screen ──────────────────────────────────────────────── */}}
+  <div class="aale-quiz__completed"
+       hx-get="/plugins/aale/session/summary?session_id={{.SessionID}}"
+       hx-trigger="load"
+       hx-target="#aale-result"
+       hx-swap="outerHTML">
+    <div class="aale-quiz__spinner" aria-live="polite">Loading your results…</div>
+  </div>
+  <div id="aale-result"></div>
+
+  {{else}}
+  {{/* ── Active quiz ─────────────────────────────────────────────────────── */}}
+
+  <!-- Progress bar -->
+  <div class="aale-quiz__progress-wrap" aria-label="Quiz progress">
+    <div class="aale-quiz__progress-bar"
+         id="aale-progress-bar"
+         style="width: 0%"
+         role="progressbar"
+         aria-valuenow="0"
+         aria-valuemin="0"
+         aria-valuemax="100">
+    </div>
+    <span class="aale-quiz__progress-label"
+          id="aale-progress-label">
+      Question <span id="aale-q-num">{{.ItemsAnswered}}</span> of ~{{.MaxItems}}
+    </span>
+  </div>
+
+  <!-- Ability meter (live, updated after each response) -->
+  <div class="aale-quiz__meter" aria-label="Current ability estimate">
+    <span class="aale-quiz__meter-label">Ability:</span>
+    <span class="aale-quiz__meter-theta" id="aale-theta">{{printf "%.2f" .Theta}}</span>
+    <div class="aale-quiz__meter-bar-outer">
+      <div class="aale-quiz__meter-bar-inner" id="aale-theta-bar"
+           style="width: {{thetaPercent .Theta}}%"></div>
+    </div>
+  </div>
+
+  <!-- Question container — HTMX populates this via the question renderer -->
+  <div id="aale-question-container"
+       class="aale-quiz__question"
+       hx-get="/plugins/aale/next?session_id={{.SessionID}}"
+       hx-trigger="load"
+       hx-target="#aale-question-container"
+       hx-swap="outerHTML"
+       hx-indicator="#aale-spinner">
+    <div class="aale-quiz__loading" id="aale-spinner">
+      <div class="aale-quiz__spinner" aria-live="polite">Loading question…</div>
+    </div>
+  </div>
+
+  <!-- Response form — HTMX posts to /plugins/aale/respond -->
+  <form id="aale-response-form"
+        class="aale-quiz__form"
+        hx-post="/plugins/aale/respond"
+        hx-target="#aale-question-container"
+        hx-swap="outerHTML"
+        hx-on:htmx:after-request="AALE.onResponseReceived(event)"
+        style="display:none">
+    <input type="hidden" name="session_id"  value="{{.SessionID}}">
+    <input type="hidden" name="question_id" id="aale-question-id" value="">
+    <input type="hidden" name="is_correct"  id="aale-is-correct"  value="">
+    <input type="hidden" name="score"       id="aale-score"       value="">
+    <!-- MCQ options are injected here by the question renderer -->
+    <div id="aale-options-container"></div>
+    <button type="submit" class="aale-quiz__submit btn btn-primary">
+      Submit Answer
+    </button>
+  </form>
+
+  {{end}}{{/* if .Completed */}}
+</div><!-- #aale-quiz -->
+
+<style>
+/* ── AALE Quiz — scoped styles ─────────────────────────────────────────────── */
+.aale-quiz {
+  max-width: 780px;
+  margin: 0 auto;
+  font-family: var(--font-sans, system-ui, sans-serif);
+}
+.aale-quiz__progress-wrap {
+  position: relative;
+  height: 6px;
+  background: var(--color-surface-2, #e5e7eb);
+  border-radius: 9999px;
+  margin-bottom: 1.5rem;
+}
+.aale-quiz__progress-bar {
+  height: 100%;
+  background: var(--color-accent, #6366f1);
+  border-radius: inherit;
+  transition: width 0.4s ease;
+}
+.aale-quiz__progress-label {
+  position: absolute;
+  right: 0;
+  top: 10px;
+  font-size: 0.75rem;
+  color: var(--color-text-muted, #6b7280);
+}
+.aale-quiz__meter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.85rem;
+  color: var(--color-text-muted, #6b7280);
+}
+.aale-quiz__meter-label  { font-weight: 600; }
+.aale-quiz__meter-theta  { font-family: monospace; color: var(--color-accent, #6366f1); }
+.aale-quiz__meter-bar-outer {
+  flex: 1;
+  height: 4px;
+  background: var(--color-surface-2, #e5e7eb);
+  border-radius: 9999px;
+}
+.aale-quiz__meter-bar-inner {
+  height: 100%;
+  background: var(--color-accent, #6366f1);
+  border-radius: inherit;
+  transition: width 0.6s ease;
+}
+.aale-quiz__question {
+  background: var(--color-surface, #fff);
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: 12px;
+  padding: 2rem;
+  min-height: 200px;
+}
+.aale-quiz__form { margin-top: 1.5rem; }
+.aale-quiz__submit {
+  margin-top: 1rem;
+  padding: 0.6rem 1.5rem;
+}
+.aale-quiz__spinner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 120px;
+  color: var(--color-text-muted, #6b7280);
+}
+.aale-quiz__completed {
+  text-align: center;
+  padding: 3rem 1rem;
+}
+
+/* Ability meter block */
+.ability-meter {
+  background: var(--color-surface, #fff);
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: 10px;
+  padding: 1rem;
+}
+.ability-meter__header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+.ability-meter__title  { font-size: 0.9rem; font-weight: 600; margin: 0; }
+.ability-meter__theta  { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+.ability-meter__theta-value { font-family: monospace; font-size: 1.1rem; font-weight: 700; }
+.ability-meter__level  { font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 9999px; font-weight: 600; }
+.ability-meter__level--expert      { background: #ede9fe; color: #5b21b6; }
+.ability-meter__level--advanced    { background: #dbeafe; color: #1d4ed8; }
+.ability-meter__level--proficient  { background: #dcfce7; color: #166534; }
+.ability-meter__level--developing  { background: #fef9c3; color: #854d0e; }
+.ability-meter__level--foundational{ background: #fee2e2; color: #991b1b; }
+.ability-meter__bar-wrapper {
+  height: 6px;
+  background: #e5e7eb;
+  border-radius: 9999px;
+  margin-bottom: 0.5rem;
+}
+.ability-meter__bar {
+  height: 100%;
+  background: #6366f1;
+  border-radius: inherit;
+  transition: width 0.5s ease;
+}
+.ability-meter__meta { display: flex; justify-content: space-between; font-size: 0.75rem; color: #6b7280; }
+.ability-meter__se-note { font-size: 0.72rem; color: #9ca3af; margin-top: 0.5rem; }
+</style>
+
+<script>
+/**
+ * AALE client-side controller.
+ * Manages the CAT loop: fetch next item → display → collect response → POST → repeat.
+ */
+const AALE = (() => {
+  let sessionId = '';
+
+  function init() {
+    const container = document.getElementById('aale-quiz');
+    if (!container) return;
+    sessionId = container.dataset.sessionId;
+
+    // HTMX already fires the initial /next request via hx-trigger="load".
+    // We just need to handle the response to update progress UI.
+    document.body.addEventListener('htmx:afterRequest', handleAfterRequest);
+  }
+
+  /**
+   * Called by HTMX after every request so we can update the progress bar
+   * and theta meter from the response headers or body.
+   */
+  function handleAfterRequest(evt) {
+    const xhr = evt.detail.xhr;
+    if (!xhr) return;
+
+    // Try to parse the response as JSON (NextItemPayload).
+    let payload;
+    try { payload = JSON.parse(xhr.responseText); } catch (_) { return; }
+    if (!payload || !payload.session_id) return;
+
+    updateProgressBar(payload.progress_percent || 0, payload.items_answered, payload.max_items);
+    updateThetaMeter(payload.theta_estimate || 0);
+
+    if (payload.completed) {
+      showCompleted(payload.stop_reason);
+      return;
+    }
+
+    if (payload.question_id) {
+      loadQuestion(payload.question_id);
+    }
+  }
+
+  function onResponseReceived(evt) {
+    const xhr = evt.detail.xhr;
+    if (!xhr) return;
+    let payload;
+    try { payload = JSON.parse(xhr.responseText); } catch (_) { return; }
+    if (payload && payload.completed) {
+      showCompleted(payload.stop_reason);
+    }
+  }
+
+  function loadQuestion(questionId) {
+    document.getElementById('aale-question-id').value = questionId;
+    // Trigger question renderer via HTMX.
+    htmx.ajax('GET',
+      `/api/questions/${questionId}/render?session_id=${sessionId}`,
+      { target: '#aale-question-container', swap: 'innerHTML' }
+    );
+    document.getElementById('aale-response-form').style.display = 'block';
+  }
+
+  function updateProgressBar(pct, answered, max) {
+    const bar   = document.getElementById('aale-progress-bar');
+    const label = document.getElementById('aale-progress-label');
+    const qnum  = document.getElementById('aale-q-num');
+    if (bar)   { bar.style.width = pct + '%'; bar.setAttribute('aria-valuenow', Math.round(pct)); }
+    if (qnum)  { qnum.textContent = answered + 1; }
+    if (label && max) {
+      label.innerHTML = `Question <span id="aale-q-num">${answered + 1}</span> of ~${max}`;
+    }
+  }
+
+  function updateThetaMeter(theta) {
+    const thetaEl = document.getElementById('aale-theta');
+    const barEl   = document.getElementById('aale-theta-bar');
+    if (thetaEl) thetaEl.textContent = theta.toFixed(2);
+    if (barEl) {
+      const pct = Math.max(0, Math.min(100, (theta + 4) / 8 * 100));
+      barEl.style.width = pct + '%';
+    }
+  }
+
+  function showCompleted(reason) {
+    const quiz = document.getElementById('aale-quiz');
+    if (!quiz) return;
+    quiz.innerHTML = `
+      <div class="aale-quiz__completed"
+           hx-get="/plugins/aale/session/summary?session_id=${sessionId}"
+           hx-trigger="load"
+           hx-target="#aale-result"
+           hx-swap="outerHTML">
+        <p>Assessment complete. Loading your results…</p>
+      </div>
+      <div id="aale-result"></div>`;
+    htmx.process(quiz);
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+
+  return { onResponseReceived };
+})();
+</script>

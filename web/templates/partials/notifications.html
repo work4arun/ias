@@ -1,0 +1,77 @@
+{{define "partials/notifications.html"}}
+{{/* Notification dropdown panel — HTMX swap target is #notifications-panel in topbar.
+     Data: []Notification or nil */}}
+<div id="notifications-popup"
+     class="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-card-hover border border-surface-border z-50
+            overflow-hidden"
+     style="top:100%"
+     x-on-click-outside="this.remove()">
+
+    <div class="flex items-center justify-between px-4 py-3 border-b border-surface-border">
+        <p class="text-sm font-semibold text-slate-800">Notifications</p>
+        {{if .}}
+        <button class="text-xs text-brand-600 hover:text-brand-700 font-medium"
+                hx-post="/notifications/mark-all-read"
+                hx-swap="none">
+            Mark all read
+        </button>
+        {{end}}
+    </div>
+
+    {{if not .}}
+    <div class="px-4 py-8 text-center">
+        <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
+            <svg class="w-5 h-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                      d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+            </svg>
+        </div>
+        <p class="text-sm text-slate-500">You're all caught up!</p>
+        <p class="text-xs text-slate-400 mt-0.5">No new notifications</p>
+    </div>
+    {{else}}
+    <div class="divide-y divide-surface-border max-h-80 overflow-y-auto">
+        {{range .}}
+        <div class="flex items-start gap-3 px-4 py-3 hover:bg-slate-50 transition-colors
+                    {{if not .IsRead}}bg-brand-50/40{{end}}">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0
+                        {{if eq .Type "grade"}}bg-emerald-100
+                        {{else if eq .Type "deadline"}}bg-amber-100
+                        {{else if eq .Type "announcement"}}bg-blue-100
+                        {{else}}bg-slate-100{{end}}">
+                {{if eq .Type "grade"}}
+                <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                {{else if eq .Type "deadline"}}
+                <svg class="w-4 h-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                {{else}}
+                <svg class="w-4 h-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/>
+                </svg>
+                {{end}}
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-xs font-medium text-slate-800 leading-snug">{{.Title}}</p>
+                <p class="text-xs text-slate-400 mt-0.5">{{.Body}}</p>
+                {{if .CreatedAt}}
+                <p class="text-xs text-slate-300 mt-1">{{.CreatedAt.Format "Jan 2, 15:04"}}</p>
+                {{end}}
+            </div>
+            {{if not .IsRead}}
+            <div class="w-2 h-2 rounded-full bg-brand-500 flex-shrink-0 mt-1.5"></div>
+            {{end}}
+        </div>
+        {{end}}
+    </div>
+    {{end}}
+
+    <div class="px-4 py-2.5 border-t border-surface-border text-center">
+        <a href="/notifications" class="text-xs font-medium text-brand-600 hover:text-brand-700">
+            View all notifications
+        </a>
+    </div>
+</div>
+{{end}}

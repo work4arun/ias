@@ -1,0 +1,194 @@
+{{define "partials/questions_list.html"}}
+{{if .Questions}}
+<div class="space-y-2">
+    <!-- Result count -->
+    <p class="text-xs text-slate-400 px-1">
+        Showing <span class="font-semibold text-slate-600">{{len .Questions}}</span>
+        of <span class="font-semibold text-slate-600">{{.TotalCount}}</span> questions
+    </p>
+
+    <!-- Question rows -->
+    {{range .Questions}}
+    <div class="group flex items-start gap-4 bg-white border border-surface-border rounded-2xl p-4
+                hover:border-brand-200 hover:shadow-card transition-all duration-150">
+
+        <!-- Type badge -->
+        <div class="flex-shrink-0 pt-0.5">
+            {{if eq (print .QuestionType) "mcq"}}
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                         bg-violet-100 text-violet-700">MCQ</span>
+            {{else if eq (print .QuestionType) "multiple_answer"}}
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                         bg-blue-100 text-blue-700">Multi</span>
+            {{else if eq (print .QuestionType) "true_false"}}
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                         bg-teal-100 text-teal-700">T/F</span>
+            {{else if eq (print .QuestionType) "short_answer"}}
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                         bg-amber-100 text-amber-700">Short</span>
+            {{else if eq (print .QuestionType) "essay"}}
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                         bg-orange-100 text-orange-700">Essay</span>
+            {{else if eq (print .QuestionType) "coding"}}
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                         bg-emerald-100 text-emerald-700">Code</span>
+            {{else if eq (print .QuestionType) "fill_blank"}}
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                         bg-pink-100 text-pink-700">Fill</span>
+            {{else}}
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                         bg-slate-100 text-slate-600">{{.QuestionType}}</span>
+            {{end}}
+        </div>
+
+        <!-- Main content -->
+        <div class="flex-1 min-w-0">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-sm font-semibold text-slate-800 truncate leading-snug">
+                        {{if .Title}}{{.Title}}{{else}}<span class="text-slate-400 italic">Untitled</span>{{end}}
+                    </p>
+                    {{if .Body}}
+                    <p class="text-xs text-slate-500 mt-0.5 line-clamp-1">{{.Body}}</p>
+                    {{end}}
+                </div>
+
+                <!-- Difficulty chip -->
+                <div class="flex-shrink-0">
+                    {{if eq (print .Difficulty) "easy"}}
+                    <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">Easy</span>
+                    {{else if eq (print .Difficulty) "medium"}}
+                    <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-amber-50 text-amber-600 border border-amber-200">Medium</span>
+                    {{else if eq (print .Difficulty) "hard"}}
+                    <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-orange-50 text-orange-600 border border-orange-200">Hard</span>
+                    {{else if eq (print .Difficulty) "expert"}}
+                    <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-red-50 text-red-600 border border-red-200">Expert</span>
+                    {{end}}
+                </div>
+            </div>
+
+            <!-- Meta row -->
+            <div class="flex items-center gap-3 mt-2 flex-wrap">
+                <!-- Score -->
+                <span class="flex items-center gap-1 text-xs text-slate-400">
+                    <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915
+                                 c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518
+                                 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176
+                                 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0
+                                 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0
+                                 00.951-.69l1.519-4.674z"/>
+                    </svg>
+                    {{.MaxScore}} pts
+                </span>
+
+                <!-- Version -->
+                {{if gt .Version 1}}
+                <span class="flex items-center gap-1 text-xs text-slate-400">
+                    <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581
+                                 m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    v{{.Version}}
+                </span>
+                {{end}}
+
+                <!-- Public badge -->
+                {{if .IsPublic}}
+                <span class="flex items-center gap-1 text-xs text-slate-400">
+                    <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945
+                                 M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0
+                                 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064"/>
+                    </svg>
+                    Public
+                </span>
+                {{end}}
+
+                <!-- Tags -->
+                {{range .Tags}}
+                <span class="px-1.5 py-0.5 text-xs bg-slate-100 text-slate-500 rounded">{{.}}</span>
+                {{end}}
+            </div>
+        </div>
+
+        <!-- Actions (shown on hover) -->
+        <div class="flex-shrink-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            <a href="/instructor/question-bank/{{.ID}}/edit"
+               class="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 transition-colors"
+               title="Edit">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0
+                             010 2.828L11.828 15H9v-2.828l8.586-8.586a2 2 0 012.828 0z"/>
+                </svg>
+            </a>
+            <button type="button"
+                    hx-post="/api/v1/questions/{{.ID}}/version"
+                    hx-target="#questions-list"
+                    hx-swap="outerHTML"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-teal-600 hover:bg-teal-50 transition-colors"
+                    title="New version">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414
+                             4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"/>
+                </svg>
+            </button>
+            <button type="button"
+                    hx-delete="/api/v1/questions/{{.ID}}"
+                    hx-confirm="Delete this question? This cannot be undone."
+                    hx-target="closest .group"
+                    hx-swap="outerHTML swap:200ms"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                    title="Delete">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5
+                             7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+    {{end}}
+
+    <!-- Load more -->
+    {{if lt (len .Questions) .TotalCount}}
+    <div class="pt-2 text-center">
+        <button type="button"
+                hx-get="/partials/questions-list?page=2"
+                hx-target="#questions-list"
+                hx-swap="outerHTML"
+                class="px-4 py-2 text-xs font-semibold text-brand-600 border border-brand-200
+                       bg-brand-50 hover:bg-brand-100 rounded-xl transition-colors">
+            Load more questions
+        </button>
+    </div>
+    {{end}}
+</div>
+{{else}}
+<!-- Empty state -->
+<div class="flex flex-col items-center justify-center py-20 text-center">
+    <div class="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mb-4">
+        <svg class="w-8 h-8 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                  d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278
+                     2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+    </div>
+    <p class="text-sm font-semibold text-slate-600">No questions yet</p>
+    <p class="text-xs text-slate-400 mt-1 mb-4">Create your first question to build your bank.</p>
+    <a href="/instructor/question-bank/new"
+       class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white
+              bg-brand-600 hover:bg-brand-700 rounded-xl transition-colors">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+        </svg>
+        New Question
+    </a>
+</div>
+{{end}}
+{{end}}

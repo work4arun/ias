@@ -1,0 +1,269 @@
+{{template "base.html" .}}
+
+{{define "title"}}Coding Lab — iAssist LMS{{end}}
+
+{{define "head"}}
+<style>
+  #monaco-container { height: 520px; border-radius: 0 0 0.75rem 0.75rem; overflow: hidden; }
+  .output-panel { font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace; }
+  .lang-btn.active { background: rgba(79,110,247,.12); color: #3b55e6; border-color: #c7d7fe; }
+  /* Custom scrollbar for output */
+  .output-panel::-webkit-scrollbar { width: 6px; }
+  .output-panel::-webkit-scrollbar-track { background: transparent; }
+  .output-panel::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+</style>
+{{end}}
+
+{{define "scripts"}}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
+<script>
+(function() {
+    // ── Monaco setup ──────────────────────────────────────────────────────────
+    require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs' } });
+
+    let editor = null;
+    const starterCodes = {};
+    {{range .Languages}}
+    starterCodes["{{.ID}}"] = {{js .ID}};
+    {{end}}
+
+    // Initial code from server (already the correct starter)
+    const initialCode = `{{js .StarterCode}}`;
+    const initialLang = "{{.ActiveLang.ID}}";
+    const initialMonacoLang = "{{.ActiveLang.MonacoID}}";
+
+    require(['vs/editor/editor.main'], function () {
+        // Dark professional theme
+        monaco.editor.defineTheme('iassist-dark', {
+            base: 'vs-dark',
+            inherit: true,
+            rules: [{ token: 'comment', foreground: '6272a4', fontStyle: 'italic' }],
+            colors: {
+                'editor.background':          '#0f172a',
+                'editor.lineHighlightBorder': '#1e293b',
+                'editorLineNumber.foreground':'#475569',
+                'editorGutter.background':    '#0f172a',
+            }
+        });
+
+        editor = monaco.editor.create(document.getElementById('monaco-container'), {
+            value:            initialCode,
+            language:         initialMonacoLang,
+            theme:            'iassist-dark',
+            fontSize:         14,
+            fontFamily:       "'JetBrains Mono', 'Fira Code', Consolas, monospace",
+            minimap:          { enabled: false },
+            scrollBeyondLastLine: false,
+            lineNumbers:      'on',
+            renderLineHighlight: 'line',
+            wordWrap:         'on',
+            tabSize:          4,
+            automaticLayout:  true,
+            padding:          { top: 12, bottom: 12 },
+        });
+    });
+
+    // ── Language switching ────────────────────────────────────────────────────
+    window.switchLanguage = function(lang, monacoLang) {
+        // Update UI
+        document.querySelectorAll('.lang-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.lang === lang);
+        });
+        document.getElementById('hidden-lang').value = lang;
+
+        // Update editor language
+        if (editor) {
+            const model = editor.getModel();
+            monaco.editor.setModelLanguage(model, monacoLang);
+        }
+
+        // Ask if user wants to reset to starter code
+        if (editor && editor.getValue().trim() !== '') {
+            if (confirm('Switch to ' + lang + '? This will load the starter template (your current code will be lost).')) {
+                loadStarterCode(lang);
+            }
+        } else {
+            loadStarterCode(lang);
+        }
+    };
+
+    function loadStarterCode(lang) {
+        fetch('/coding/run', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: 'language=' + encodeURIComponent(lang) + '&source_code=%23+starter&stdin='
+        });
+        // Just get the starter from the server-rendered map
+        const starters = {
+            {{range .Languages}}
+            "{{.ID}}": `{{js $.StarterCode}}`,
+            {{end}}
+        };
+        // Fetch fresh starter from API
+        fetch('/api/v1/sandbox/languages').then(r => r.json()).then(() => {
+            if (editor) {
+                // Use our pre-populated map
+                const code = document.querySelector(`[data-starter="${lang}"]`)?.dataset?.code || '';
+                if (code) editor.setValue(code);
+            }
+        });
+    }
+
+    // ── Run code ──────────────────────────────────────────────────────────────
+    window.runCode = function() {
+        if (!editor) return;
+
+        const lang = document.getElementById('hidden-lang').value;
+        const code = editor.getValue();
+        const stdin = document.getElementById('stdin-input').value;
+
+        // Show loading state
+        document.getElementById('run-btn').disabled = true;
+        document.getElementById('run-btn').innerHTML = `
+            <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25"/>
+              <path fill="currentColor" class="opacity-75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+            </svg>
+            Running…`;
+
+        // Construct form data for HTMX
+        const form = document.getElementById('run-form');
+        document.getElementById('code-field').value = code;
+        document.getElementById('stdin-field').value = stdin;
+        document.getElementById('lang-field').value = lang;
+
+        // Submit via HTMX
+        htmx.trigger(form, 'submit');
+    };
+
+    // Restore run button after response
+    document.addEventListener('htmx:afterRequest', function(e) {
+        const btn = document.getElementById('run-btn');
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Run Code`;
+        }
+    });
+
+    // ── Keyboard shortcut: Ctrl/Cmd + Enter ──────────────────────────────────
+    document.addEventListener('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            e.preventDefault();
+            runCode();
+        }
+    });
+})();
+</script>
+{{end}}
+
+{{define "content"}}
+<div class="flex flex-col h-[calc(100vh-4rem)] max-h-screen gap-0">
+
+    <!-- Top bar -->
+    <div class="flex items-center justify-between px-4 py-2.5 border-b border-surface-border bg-white flex-shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="w-7 h-7 rounded-lg bg-brand-600 flex items-center justify-center">
+                <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                </svg>
+            </div>
+            <h1 class="text-sm font-bold text-slate-800">Coding Lab</h1>
+            <span class="text-xs text-slate-400">Playground — write and run code</span>
+        </div>
+
+        <!-- Language switcher -->
+        <div class="flex items-center gap-1.5 overflow-x-auto">
+            {{range .Languages}}
+            <button type="button"
+                    data-lang="{{.ID}}"
+                    onclick="switchLanguage('{{.ID}}', '{{.MonacoID}}')"
+                    class="lang-btn flex-shrink-0 px-2.5 py-1 text-xs font-semibold rounded-lg
+                           border border-surface-border text-slate-600 hover:bg-slate-50 transition-colors
+                           {{if eq .ID $.ActiveLang.ID}}active{{end}}">
+                {{.Label}}
+            </button>
+            {{end}}
+        </div>
+    </div>
+
+    <!-- Main split: editor | stdin+output -->
+    <div class="flex flex-1 min-h-0 overflow-hidden">
+
+        <!-- ── Left: Monaco Editor ──────────────────────────────────────────── -->
+        <div class="flex flex-col flex-1 min-w-0 border-r border-surface-border">
+            <!-- Editor header -->
+            <div class="flex items-center justify-between px-3 py-2 bg-slate-900 rounded-tl-none">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    <span class="text-xs text-slate-400 ml-2 font-mono">solution.{{.ActiveLang.Extension}}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-500">Ctrl+Enter to run</span>
+                </div>
+            </div>
+            <div id="monaco-container" class="flex-1"></div>
+        </div>
+
+        <!-- ── Right: stdin + output ─────────────────────────────────────────── -->
+        <div class="w-[420px] flex-shrink-0 flex flex-col bg-white overflow-hidden">
+
+            <!-- Stdin -->
+            <div class="border-b border-surface-border">
+                <div class="flex items-center justify-between px-3 py-2">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Standard Input</span>
+                </div>
+                <textarea id="stdin-input" rows="4"
+                          placeholder="Enter input here (optional)…"
+                          class="w-full px-3 py-2 text-xs font-mono text-slate-700 bg-slate-50
+                                 border-0 resize-none focus:outline-none focus:bg-white transition-colors"></textarea>
+            </div>
+
+            <!-- Run button -->
+            <div class="px-3 py-2.5 border-b border-surface-border bg-white">
+                <button id="run-btn"
+                        onclick="runCode()"
+                        class="w-full flex items-center justify-center gap-2 py-2 px-4
+                               text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700
+                               rounded-xl transition-colors">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    Run Code
+                </button>
+            </div>
+
+            <!-- Output -->
+            <div class="flex-1 overflow-y-auto">
+                <div class="flex items-center justify-between px-3 py-2 border-b border-surface-border">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Output</span>
+                </div>
+                <div id="output-panel" class="px-3 py-3 text-xs output-panel text-slate-700 min-h-24">
+                    <p class="text-slate-400 italic">Run your code to see output here</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden form for HTMX submission -->
+<form id="run-form"
+      hx-post="/coding/run"
+      hx-target="#output-panel"
+      hx-swap="innerHTML"
+      class="hidden">
+    <input type="hidden" id="lang-field" name="language" value="{{.ActiveLang.ID}}">
+    <input type="hidden" id="code-field" name="source_code" value="">
+    <input type="hidden" id="stdin-field" name="stdin" value="">
+    <input type="hidden" id="hidden-lang" name="_lang_state" value="{{.ActiveLang.ID}}">
+</form>
+{{end}}

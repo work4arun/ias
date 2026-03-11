@@ -1,0 +1,45 @@
+{{define "partials/enroll_button.html"}}
+{{if .Enrolled}}
+<div class="space-y-3">
+    <div class="flex items-center justify-center gap-2 py-2.5 px-4
+                bg-green-50 border border-green-200 text-green-700
+                text-sm font-semibold rounded-xl">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+        </svg>
+        You're enrolled
+    </div>
+    <a href="#course-content"
+       class="flex items-center justify-center gap-2 w-full py-2.5 px-4
+              bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold
+              rounded-xl transition-colors">
+        Start Learning →
+    </a>
+</div>
+{{else}}
+<div class="space-y-3">
+    {{if .Error}}
+    <p class="text-xs text-red-500 text-center">{{.Error}}</p>
+    {{end}}
+    <button hx-post="/courses/{{.CourseID}}/enroll"
+            hx-target="#enroll-btn"
+            hx-swap="innerHTML"
+            hx-indicator="#enroll-spinner"
+            class="w-full flex items-center justify-center gap-2 py-2.5 px-4
+                   bg-brand-600 hover:bg-brand-700 active:bg-brand-800
+                   text-white text-sm font-semibold rounded-xl
+                   transition-colors shadow-sm">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+        </svg>
+        Enroll Now — Free
+        <svg id="enroll-spinner" class="htmx-indicator w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+        </svg>
+    </button>
+    <p class="text-xs text-slate-400 text-center">No credit card required</p>
+</div>
+{{end}}
+{{end}}

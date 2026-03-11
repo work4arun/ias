@@ -1,0 +1,233 @@
+{{template "base.html" .}}
+
+{{define "title"}}Edit Course — iAssist LMS{{end}}
+
+{{define "head"}}
+<!-- SortableJS for drag-and-drop section/activity reordering -->
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js" defer></script>
+<style>
+  .sortable-ghost { opacity: 0.4; }
+  .sortable-chosen { box-shadow: 0 0 0 2px #4f6ef7; border-radius: 12px; }
+  .drag-handle { cursor: grab; }
+  .drag-handle:active { cursor: grabbing; }
+</style>
+{{end}}
+
+{{define "content"}}
+<div class="max-w-5xl mx-auto space-y-6">
+
+    <!-- Header -->
+    <div class="flex items-start justify-between gap-4">
+        <div>
+            <nav class="flex items-center gap-2 text-sm text-slate-400 mb-2">
+                <a href="/instructor/courses" class="hover:text-slate-600">My Courses</a>
+                <span>/</span>
+                <span class="text-slate-700 font-medium truncate max-w-xs">{{.Course.Title}}</span>
+            </nav>
+            <h2 class="text-xl font-semibold text-slate-900">Course Editor</h2>
+        </div>
+
+        <!-- Status + Publish -->
+        <div class="flex items-center gap-3 flex-shrink-0">
+            <div id="course-status-badge">
+                {{template "partials/course_status_badge.html" .Course}}
+            </div>
+
+            {{if eq .Course.Status "draft"}}
+            <button hx-post="/instructor/courses/{{.Course.ID}}/publish"
+                    hx-target="#course-status-badge"
+                    hx-swap="innerHTML"
+                    class="flex items-center gap-2 py-2 px-4 bg-green-600 hover:bg-green-700
+                           text-white text-sm font-semibold rounded-xl transition-colors">
+                <svg class="w-4 h-4" data-lucide="send"></svg>
+                Publish
+            </button>
+            {{end}}
+
+            <a href="/courses/{{.Course.Slug}}" target="_blank"
+               class="flex items-center gap-2 py-2 px-4 border border-surface-border
+                      text-slate-600 text-sm font-medium rounded-xl hover:bg-slate-50 transition-colors">
+                <svg class="w-4 h-4" data-lucide="external-link"></svg>
+                Preview
+            </a>
+        </div>
+    </div>
+
+    <!-- Toast notification (HTMX event target) -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 space-y-2"></div>
+
+    <!-- Two-column layout: Settings | Structure -->
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+        <!-- LEFT: Course settings panel -->
+        <div class="lg:col-span-2 space-y-4">
+            <div class="bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden">
+                <div class="px-5 py-4 border-b border-surface-border">
+                    <h3 class="text-sm font-semibold text-slate-800">Course Settings</h3>
+                </div>
+                <form hx-patch="/instructor/courses/{{.Course.ID}}"
+                      hx-target="#form-error"
+                      hx-swap="innerHTML"
+                      hx-indicator="#save-spinner"
+                      class="p-5 space-y-4">
+
+                    <div id="form-error"></div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Title</label>
+                        <input type="text" name="title" value="{{.Course.Title}}" required
+                               class="w-full px-3 py-2 text-sm border border-surface-border rounded-lg
+                                      focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Short Description</label>
+                        <input type="text" name="short_desc" value="{{.Course.ShortDesc}}"
+                               class="w-full px-3 py-2 text-sm border border-surface-border rounded-lg
+                                      focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Description</label>
+                        <textarea name="description" rows="5"
+                                  class="w-full px-3 py-2 text-sm border border-surface-border rounded-lg
+                                         focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500
+                                         resize-none">{{.Course.Description}}</textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Category</label>
+                        <select name="category"
+                                class="w-full px-3 py-2 text-sm border border-surface-border rounded-lg
+                                       focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 bg-white">
+                            {{range .Categories}}
+                            <option value="{{.}}" {{if eq . $.Course.Category}}selected{{end}}>{{.}}</option>
+                            {{end}}
+                        </select>
+                    </div>
+
+                    <label class="flex items-center gap-2.5 cursor-pointer">
+                        <input type="checkbox" name="is_public" value="on"
+                               {{if .Course.IsPublic}}checked{{end}}
+                               class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                        <span class="text-sm text-slate-700">Public course</span>
+                    </label>
+
+                    <button type="submit"
+                            class="w-full flex items-center justify-center gap-2 py-2.5 px-4
+                                   bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold
+                                   rounded-xl transition-colors">
+                        Save Changes
+                        <svg id="save-spinner" class="htmx-indicator w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Activity plugin types -->
+            <div class="bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden">
+                <div class="px-5 py-4 border-b border-surface-border">
+                    <h3 class="text-sm font-semibold text-slate-800">Available Activity Types</h3>
+                </div>
+                <div class="p-4 space-y-2">
+                    {{range .ActivityTypes}}
+                    <div class="flex items-center gap-3 p-2.5 rounded-lg border border-surface-border bg-slate-50">
+                        <div class="w-7 h-7 bg-brand-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                            <svg class="w-3.5 h-3.5 text-brand-600" data-lucide="puzzle"></svg>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-700">{{.DisplayName}}</p>
+                            <p class="text-xs text-slate-400">{{.Description}}</p>
+                        </div>
+                    </div>
+                    {{end}}
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Course structure builder -->
+        <div class="lg:col-span-3 space-y-4">
+            <div class="bg-white border border-surface-border rounded-2xl shadow-card overflow-hidden">
+                <div class="px-5 py-4 border-b border-surface-border flex items-center justify-between">
+                    <h3 class="text-sm font-semibold text-slate-800">Course Structure</h3>
+                    <button hx-get="/instructor/courses/{{.Course.ID}}/sections/new-form"
+                            hx-target="#add-section-form"
+                            hx-swap="innerHTML"
+                            class="flex items-center gap-1.5 py-1.5 px-3 bg-brand-600 hover:bg-brand-700
+                                   text-white text-xs font-semibold rounded-lg transition-colors">
+                        <svg class="w-3.5 h-3.5" data-lucide="plus"></svg>
+                        Add Section
+                    </button>
+                </div>
+
+                <!-- Add section inline form (HTMX swap target) -->
+                <div id="add-section-form" class="px-5 pt-4 pb-0"></div>
+
+                <!-- Sections list (sortable) -->
+                <div id="sections-list" class="px-4 py-4 space-y-3">
+                    {{if .Structure}}
+                        {{range .Structure.Sections}}
+                            {{template "partials/section_row.html" (dict "Section" . "ActivityTypes" $.ActivityTypes "CourseID" $.Course.ID)}}
+                        {{else}}
+                            <div class="text-center py-10" id="empty-sections">
+                                <div class="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center mx-auto mb-3">
+                                    <svg class="w-6 h-6 text-slate-400" data-lucide="layout-list"></svg>
+                                </div>
+                                <p class="text-sm font-medium text-slate-600">No sections yet</p>
+                                <p class="text-xs text-slate-400 mt-1">Add a section to start organizing your course.</p>
+                            </div>
+                        {{end}}
+                    {{end}}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{end}}
+
+{{define "scripts"}}
+<script>
+// Toast notifications triggered by HX-Trigger header
+document.body.addEventListener('showToast', function(evt) {
+    const msg = evt.detail.value;
+    const toast = document.createElement('div');
+    toast.className = 'flex items-center gap-3 px-4 py-3 bg-slate-800 text-white text-sm font-medium rounded-xl shadow-lg opacity-0 transition-all duration-300';
+    toast.innerHTML = `<svg class="w-4 h-4 text-green-400 flex-shrink-0" data-lucide="check-circle-2"></svg><span>${msg}</span>`;
+    document.getElementById('toast-container').appendChild(toast);
+    lucide.createIcons();
+    // Fade in
+    setTimeout(() => toast.classList.remove('opacity-0'), 10);
+    // Fade out and remove
+    setTimeout(() => {
+        toast.classList.add('opacity-0');
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+});
+
+// Initialize SortableJS for sections
+document.addEventListener('DOMContentLoaded', () => {
+    const list = document.getElementById('sections-list');
+    if (list) {
+        Sortable.create(list, {
+            handle: '.drag-handle',
+            animation: 150,
+            ghostClass: 'sortable-ghost',
+            chosenClass: 'sortable-chosen',
+            onEnd: function(evt) {
+                // Persist new order via HTMX
+                const ids = [...list.querySelectorAll('[data-section-id]')]
+                    .map(el => el.dataset.sectionId);
+                htmx.ajax('POST', '/instructor/courses/{{.Course.ID}}/sections/reorder', {
+                    values: { order: ids },
+                    target: '#sections-list',
+                    swap: 'none'
+                });
+            }
+        });
+    }
+});
+</script>
+{{end}}

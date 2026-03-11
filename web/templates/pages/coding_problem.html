@@ -1,0 +1,247 @@
+{{template "base.html" .}}
+
+{{define "title"}}{{.PageTitle}} — iAssist LMS{{end}}
+
+{{define "head"}}
+<style>
+  #monaco-container { height: 420px; }
+  .lang-btn.active { background: rgba(79,110,247,.12); color: #3b55e6; border-color: #c7d7fe; }
+  .test-pass  { border-color: #a7f3d0; background: #f0fdf4; }
+  .test-fail  { border-color: #fecaca; background: #fef2f2; }
+  .test-pending { border-color: #e2e8f0; background: #f8fafc; }
+</style>
+{{end}}
+
+{{define "scripts"}}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
+<script>
+(function() {
+    require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs' } });
+
+    let editor = null;
+    const initialCode = `{{js .StarterCode}}`;
+    const initialLang = "{{.ActiveLang.MonacoID}}";
+
+    require(['vs/editor/editor.main'], function () {
+        monaco.editor.defineTheme('iassist-dark', {
+            base: 'vs-dark', inherit: true, rules: [],
+            colors: {
+                'editor.background': '#0f172a',
+                'editorLineNumber.foreground': '#475569',
+                'editorGutter.background': '#0f172a',
+            }
+        });
+
+        editor = monaco.editor.create(document.getElementById('monaco-container'), {
+            value: initialCode,
+            language: initialLang,
+            theme: 'iassist-dark',
+            fontSize: 14,
+            fontFamily: "'JetBrains Mono', 'Fira Code', Consolas, monospace",
+            minimap: { enabled: false },
+            scrollBeyondLastLine: false,
+            lineNumbers: 'on',
+            wordWrap: 'on',
+            tabSize: 4,
+            automaticLayout: true,
+            padding: { top: 12, bottom: 12 },
+        });
+    });
+
+    window.switchLanguage = function(lang, monacoLang) {
+        document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+        document.getElementById('hidden-lang').value = lang;
+        document.getElementById('lang-field').value = lang;
+        if (editor) {
+            monaco.editor.setModelLanguage(editor.getModel(), monacoLang);
+        }
+    };
+
+    window.runCode = function() {
+        if (!editor) return;
+        const code = editor.getValue();
+        document.getElementById('code-field-run').value = code;
+        document.getElementById('lang-field-run').value = document.getElementById('hidden-lang').value;
+        htmx.trigger(document.getElementById('run-form'), 'submit');
+        setRunBtnLoading(true);
+    };
+
+    window.submitCode = function() {
+        if (!editor) return;
+        const code = editor.getValue();
+        document.getElementById('code-field-submit').value = code;
+        document.getElementById('lang-field-submit').value = document.getElementById('hidden-lang').value;
+        htmx.trigger(document.getElementById('submit-form'), 'submit');
+        setSubmitBtnLoading(true);
+    };
+
+    function setRunBtnLoading(loading) {
+        const btn = document.getElementById('run-btn');
+        if (!btn) return;
+        btn.disabled = loading;
+        btn.innerHTML = loading
+            ? `<svg class="w-3.5 h-3.5 animate-spin mr-1" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25"/><path fill="currentColor" class="opacity-75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg> Running…`
+            : `<svg class="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Test`;
+    }
+
+    function setSubmitBtnLoading(loading) {
+        const btn = document.getElementById('submit-btn');
+        if (!btn) return;
+        btn.disabled = loading;
+        btn.innerHTML = loading
+            ? `<svg class="w-3.5 h-3.5 animate-spin mr-1" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25"/><path fill="currentColor" class="opacity-75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg> Submitting…`
+            : `<svg class="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Submit`;
+    }
+
+    document.addEventListener('htmx:afterRequest', function(e) {
+        setRunBtnLoading(false);
+        setSubmitBtnLoading(false);
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runCode(); }
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Enter') { e.preventDefault(); submitCode(); }
+    });
+})();
+</script>
+{{end}}
+
+{{define "content"}}
+<div class="flex flex-col h-[calc(100vh-4rem)] overflow-hidden">
+    <input type="hidden" id="hidden-lang" value="{{.ActiveLang.ID}}">
+
+    <!-- Top bar -->
+    <div class="flex items-center justify-between px-4 py-2 border-b border-surface-border bg-white flex-shrink-0">
+        <div class="flex items-center gap-3">
+            <a href="/coding-lab" class="text-slate-400 hover:text-slate-600 transition-colors">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </a>
+            <h1 class="text-sm font-bold text-slate-800">Coding Problem</h1>
+            <span class="text-xs text-slate-400">·</span>
+            <span class="text-xs text-slate-500">Ctrl+Enter = Test &nbsp;|&nbsp; Ctrl+Shift+Enter = Submit</span>
+        </div>
+
+        <!-- Language switcher -->
+        <div class="flex items-center gap-1">
+            {{range .Languages}}
+            <button type="button"
+                    data-lang="{{.ID}}"
+                    onclick="switchLanguage('{{.ID}}', '{{.MonacoID}}')"
+                    class="lang-btn px-2.5 py-1 text-xs font-semibold rounded-lg border border-surface-border
+                           text-slate-600 hover:bg-slate-50 transition-colors
+                           {{if eq .ID $.ActiveLang.ID}}active{{end}}">
+                {{.Label}}
+            </button>
+            {{end}}
+        </div>
+    </div>
+
+    <!-- Three-panel layout -->
+    <div class="flex flex-1 min-h-0 overflow-hidden">
+
+        <!-- ── Panel 1: Problem Description ──────────────────────────────────── -->
+        <div class="w-80 flex-shrink-0 border-r border-surface-border overflow-y-auto bg-white">
+            <div class="p-4">
+                <div id="problem-description" class="prose prose-sm max-w-none text-slate-700">
+                    <p class="text-slate-400 text-sm italic">Problem description not loaded.<br>
+                    Access this page from a quiz coding question to see the problem statement.</p>
+                </div>
+
+                <!-- Submission history -->
+                {{if .Submissions}}
+                <div class="mt-6 pt-4 border-t border-surface-border">
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">My Submissions</p>
+                    <div class="space-y-2">
+                        {{range .Submissions}}
+                        <div class="flex items-center justify-between p-2 rounded-lg border border-surface-border
+                                    hover:bg-slate-50 cursor-pointer text-xs"
+                             hx-get="/coding/submissions/{{.ID}}"
+                             hx-target="#test-output"
+                             hx-swap="innerHTML">
+                            <div class="flex items-center gap-2">
+                                <span class="px-1.5 py-0.5 rounded font-semibold {{.Status.BadgeClass}}">
+                                    {{.Status.Label}}
+                                </span>
+                                <span class="text-slate-500">{{.Language}}</span>
+                            </div>
+                            <div class="text-right text-slate-400">
+                                <p>{{.TestsPassed}}/{{.TestsTotal}} passed</p>
+                            </div>
+                        </div>
+                        {{end}}
+                    </div>
+                </div>
+                {{end}}
+            </div>
+        </div>
+
+        <!-- ── Panel 2: Monaco Editor ─────────────────────────────────────────── -->
+        <div class="flex flex-col flex-1 min-w-0 border-r border-surface-border">
+            <!-- Editor chrome -->
+            <div class="flex items-center justify-between px-3 py-2 bg-slate-900">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    <span class="text-xs text-slate-400 ml-2 font-mono">solution.{{.ActiveLang.Extension}}</span>
+                </div>
+            </div>
+            <div id="monaco-container" class="flex-1"></div>
+
+            <!-- Action bar -->
+            <div class="flex items-center gap-2 px-3 py-2 border-t border-slate-800 bg-slate-900">
+                <button id="run-btn"
+                        onclick="runCode()"
+                        class="flex items-center text-xs font-semibold text-slate-300 bg-slate-700
+                               hover:bg-slate-600 rounded-lg px-3 py-1.5 transition-colors">
+                    <svg class="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    Test
+                </button>
+                <button id="submit-btn"
+                        onclick="submitCode()"
+                        class="flex items-center text-xs font-semibold text-white bg-brand-600
+                               hover:bg-brand-700 rounded-lg px-3 py-1.5 transition-colors">
+                    <svg class="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Submit
+                </button>
+                <span class="ml-auto text-xs text-slate-500">Ctrl+Enter = Test &nbsp;|&nbsp; Ctrl+Shift+Enter = Submit</span>
+            </div>
+        </div>
+
+        <!-- ── Panel 3: Test Results ──────────────────────────────────────────── -->
+        <div class="w-80 flex-shrink-0 flex flex-col bg-white overflow-hidden">
+            <div class="flex items-center justify-between px-3 py-2.5 border-b border-surface-border">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Results</span>
+            </div>
+            <div id="test-output" class="flex-1 overflow-y-auto p-3 space-y-2">
+                <p class="text-xs text-slate-400 italic">Run or submit to see results</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden forms for HTMX -->
+<form id="run-form" hx-post="/coding/run" hx-target="#test-output" hx-swap="innerHTML" class="hidden">
+    <input type="hidden" id="lang-field-run" name="language" value="{{.ActiveLang.ID}}">
+    <input type="hidden" id="code-field-run" name="source_code" value="">
+    <input type="hidden" name="stdin" value="">
+</form>
+
+<form id="submit-form" hx-post="/coding/submit" hx-target="#test-output" hx-swap="innerHTML" class="hidden">
+    <input type="hidden" id="lang-field-submit" name="language" value="{{.ActiveLang.ID}}">
+    <input type="hidden" id="code-field-submit" name="source_code" value="">
+    <input type="hidden" name="question_id" value="{{.QuestionID}}">
+    <input type="hidden" name="test_cases" value="">
+</form>
+
+<input type="hidden" id="lang-field" value="{{.ActiveLang.ID}}">
+{{end}}
